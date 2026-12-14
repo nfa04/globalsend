@@ -30,6 +30,7 @@ use crate::api::cancel::*;
 use crate::api::discovery::*;
 use crate::api::http::*;
 use crate::api::my_devices::*;
+use crate::api::nearby::*;
 use crate::api::server::*;
 use crate::api::stream::*;
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
@@ -44,7 +45,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -906803801;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1215675766;
 
 // Section: executor
 
@@ -2490,6 +2491,1000 @@ fn wire__crate__api__my_devices__RsMyDevices_shutdown_impl(
         },
     )
 }
+fn wire__crate__api__nearby__RsNearby_bluetooth_central_closed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_bluetooth_central_closed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_link = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::bluetooth_central_closed(
+                        &*api_that_guard,
+                        api_link,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_bluetooth_central_opened_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_bluetooth_central_opened",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_link = <String>::sse_decode(&mut deserializer);
+            let api_max_packet = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::bluetooth_central_opened(
+                        &*api_that_guard,
+                        api_link,
+                        api_max_packet,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_bluetooth_central_received_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_bluetooth_central_received",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_link = <String>::sse_decode(&mut deserializer);
+            let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::bluetooth_central_received(
+                        &*api_that_guard,
+                        api_link,
+                        api_data,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_bluetooth_peripheral_closed_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_bluetooth_peripheral_closed",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_client = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::bluetooth_peripheral_closed(
+                        &*api_that_guard,
+                        api_client,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_bluetooth_peripheral_received_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_bluetooth_peripheral_received",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_client = <String>::sse_decode(&mut deserializer);
+            let api_data = <Vec<u8>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::bluetooth_peripheral_received(
+                        &*api_that_guard,
+                        api_client,
+                        api_data,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_can_host_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_can_host",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    Result::<_, ()>::Ok(crate::api::nearby::RsNearby::can_host(&*api_that_guard))?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_connect_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_connect",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_fingerprint = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok(
+                            crate::api::nearby::RsNearby::connect(
+                                &*api_that_guard,
+                                api_fingerprint,
+                            )
+                            .await,
+                        )?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_disconnect_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_disconnect",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok({
+                            crate::api::nearby::RsNearby::disconnect(&*api_that_guard).await;
+                        })?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_host_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_host",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok(
+                            crate::api::nearby::RsNearby::host(&*api_that_guard).await,
+                        )?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_listen_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_listen",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::api::nearby::RsNearbyEvent,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok({
+                            crate::api::nearby::RsNearby::listen(&*api_that_guard, api_sink).await;
+                        })?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_bool_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_bool",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_value = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_bool(
+                        &*api_that_guard,
+                        api_request,
+                        api_value,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_done_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_done",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_failure =
+                <Option<crate::api::nearby::RsNearbyFailure>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_done(
+                        &*api_that_guard,
+                        api_request,
+                        api_failure,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_hotspot_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_hotspot",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_ssid = <String>::sse_decode(&mut deserializer);
+            let api_password = <String>::sse_decode(&mut deserializer);
+            let api_failure =
+                <Option<crate::api::nearby::RsNearbyFailure>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_hotspot(
+                        &*api_that_guard,
+                        api_request,
+                        api_ssid,
+                        api_password,
+                        api_failure,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_info_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_info",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_info = <crate::api::nearby::RsNearbyInfo>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_info(
+                        &*api_that_guard,
+                        api_request,
+                        api_info,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_ips_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_ips",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_ips = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_ips(
+                        &*api_that_guard,
+                        api_request,
+                        api_ips,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_respond_probe_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_respond_probe",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            let api_request = <u64>::sse_decode(&mut deserializer);
+            let api_ip = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Result::<_, ()>::Ok({
+                    crate::api::nearby::RsNearby::respond_probe(
+                        &*api_that_guard,
+                        api_request,
+                        api_ip,
+                    );
+                })?;
+                Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_shutdown_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_shutdown",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok({
+                            crate::api::nearby::RsNearby::shutdown(&*api_that_guard).await;
+                        })?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__nearby__RsNearby_stop_hosting_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "RsNearby_stop_hosting",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = Result::<_, ()>::Ok({
+                            crate::api::nearby::RsNearby::stop_hosting(&*api_that_guard).await;
+                        })?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__cancel__create_cancellation_token_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -3121,6 +4116,45 @@ fn wire__crate__api__my_devices__start_my_devices_impl(
         },
     )
 }
+fn wire__crate__api__nearby__start_nearby_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "start_nearby",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_certificate = <String>::sse_decode(&mut deserializer);
+            let api_private_key = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::nearby::start_nearby(api_certificate, api_private_key)
+                                .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__server__start_server_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -3340,6 +4374,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsMyDevices>
 );
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>
+);
 
 // Section: dart2rust
 
@@ -3436,6 +4473,16 @@ impl SseDecode for RsMyDevices {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsMyDevices>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for RsNearby {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -3549,6 +4596,16 @@ impl SseDecode
     }
 }
 
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
 impl SseDecode for StreamSink<f64, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3588,6 +4645,16 @@ impl SseDecode
         crate::api::my_devices::RsMyDevicesEvent,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::api::nearby::RsNearbyEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3810,6 +4877,18 @@ impl SseDecode for Vec<crate::api::my_devices::RsIceServer> {
     }
 }
 
+impl SseDecode for Vec<crate::api::nearby::RsNearbyInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::nearby::RsNearbyInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::my_devices::RsPeer> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3908,6 +4987,32 @@ impl SseDecode for Option<crate::api::model::PrepareUploadResponseDto> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::model::PrepareUploadResponseDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::nearby::RsNearbyConnection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::nearby::RsNearbyConnection>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::nearby::RsNearbyFailure> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::nearby::RsNearbyFailure>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -4412,6 +5517,276 @@ impl SseDecode for crate::api::my_devices::RsMyDevicesEvent {
                 return crate::api::my_devices::RsMyDevicesEvent::SessionEnded {
                     session_id: var_sessionId,
                     result: var_result,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyConnection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fingerprint = <String>::sse_decode(deserializer);
+        let mut var_alias = <String>::sse_decode(deserializer);
+        let mut var_phase = <crate::api::nearby::RsNearbyPhase>::sse_decode(deserializer);
+        let mut var_incoming = <bool>::sse_decode(deserializer);
+        return crate::api::nearby::RsNearbyConnection {
+            fingerprint: var_fingerprint,
+            alias: var_alias,
+            phase: var_phase,
+            incoming: var_incoming,
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::nearby::RsNearbyError::Declined,
+            1 => crate::api::nearby::RsNearbyError::Busy,
+            2 => crate::api::nearby::RsNearbyError::Lost,
+            3 => crate::api::nearby::RsNearbyError::NoHost,
+            4 => crate::api::nearby::RsNearbyError::PermissionDenied,
+            5 => crate::api::nearby::RsNearbyError::Hotspot,
+            6 => crate::api::nearby::RsNearbyError::Unreachable,
+            _ => unreachable!("Invalid variant for RsNearbyError: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_peers =
+                    <Vec<crate::api::nearby::RsNearbyInfo>>::sse_decode(deserializer);
+                let mut var_connection =
+                    <Option<crate::api::nearby::RsNearbyConnection>>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::State {
+                    peers: var_peers,
+                    connection: var_connection,
+                };
+            }
+            1 => {
+                let mut var_scanning = <bool>::sse_decode(deserializer);
+                let mut var_visible = <bool>::sse_decode(deserializer);
+                let mut var_problem = <Option<String>>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::Status {
+                    scanning: var_scanning,
+                    visible: var_visible,
+                    problem: var_problem,
+                };
+            }
+            2 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::Info {
+                    request: var_request,
+                };
+            }
+            3 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::LocalIps {
+                    request: var_request,
+                };
+            }
+            4 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_peer = <crate::api::nearby::RsNearbyInfo>::sse_decode(deserializer);
+                let mut var_ips = <Vec<String>>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::Probe {
+                    request: var_request,
+                    peer: var_peer,
+                    ips: var_ips,
+                };
+            }
+            5 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_peer = <crate::api::nearby::RsNearbyInfo>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::Confirm {
+                    request: var_request,
+                    peer: var_peer,
+                };
+            }
+            6 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_fingerprint = <String>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::TransferActive {
+                    request: var_request,
+                    fingerprint: var_fingerprint,
+                };
+            }
+            7 => {
+                return crate::api::nearby::RsNearbyEvent::NetworkChanged;
+            }
+            8 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_port = <u16>::sse_decode(deserializer);
+                let mut var_ssid = <String>::sse_decode(deserializer);
+                let mut var_password = <String>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::HotspotStart {
+                    request: var_request,
+                    port: var_port,
+                    ssid: var_ssid,
+                    password: var_password,
+                };
+            }
+            9 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::HotspotStop {
+                    request: var_request,
+                };
+            }
+            10 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_ssid = <String>::sse_decode(deserializer);
+                let mut var_password = <String>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::HotspotJoin {
+                    request: var_request,
+                    ssid: var_ssid,
+                    password: var_password,
+                };
+            }
+            11 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::HotspotLeave {
+                    request: var_request,
+                };
+            }
+            12 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_link = <String>::sse_decode(deserializer);
+                let mut var_data = <Vec<u8>>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::BluetoothWrite {
+                    request: var_request,
+                    link: var_link,
+                    data: var_data,
+                };
+            }
+            13 => {
+                let mut var_request = <u64>::sse_decode(deserializer);
+                let mut var_data = <Vec<u8>>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyEvent::BluetoothNotify {
+                    request: var_request,
+                    data: var_data,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_error = <crate::api::nearby::RsNearbyError>::sse_decode(deserializer);
+        let mut var_detail = <Option<String>>::sse_decode(deserializer);
+        return crate::api::nearby::RsNearbyFailure {
+            error: var_error,
+            detail: var_detail,
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyHostResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_hotspot =
+                    <crate::api::nearby::RsNearbyHotspot>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyHostResult::Hosting {
+                    hotspot: var_hotspot,
+                };
+            }
+            1 => {
+                let mut var_failure =
+                    <crate::api::nearby::RsNearbyFailure>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyHostResult::Failed {
+                    failure: var_failure,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyHotspot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_ssid = <String>::sse_decode(deserializer);
+        let mut var_password = <String>::sse_decode(deserializer);
+        let mut var_firewallCommand = <Option<String>>::sse_decode(deserializer);
+        return crate::api::nearby::RsNearbyHotspot {
+            ssid: var_ssid,
+            password: var_password,
+            firewall_command: var_firewallCommand,
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fingerprint = <String>::sse_decode(deserializer);
+        let mut var_alias = <String>::sse_decode(deserializer);
+        let mut var_deviceModel = <Option<String>>::sse_decode(deserializer);
+        let mut var_deviceType = <String>::sse_decode(deserializer);
+        let mut var_port = <u16>::sse_decode(deserializer);
+        let mut var_https = <bool>::sse_decode(deserializer);
+        let mut var_canHost = <bool>::sse_decode(deserializer);
+        let mut var_ips = <Vec<String>>::sse_decode(deserializer);
+        return crate::api::nearby::RsNearbyInfo {
+            fingerprint: var_fingerprint,
+            alias: var_alias,
+            device_model: var_deviceModel,
+            device_type: var_deviceType,
+            port: var_port,
+            https: var_https,
+            can_host: var_canHost,
+            ips: var_ips,
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::nearby::RsNearbyPhase::Requesting,
+            1 => crate::api::nearby::RsNearbyPhase::Connecting,
+            2 => crate::api::nearby::RsNearbyPhase::Connected,
+            _ => unreachable!("Invalid variant for RsNearbyPhase: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::nearby::RsNearbyResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_ip = <String>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyResult::Connected { ip: var_ip };
+            }
+            1 => {
+                let mut var_failure =
+                    <crate::api::nearby::RsNearbyFailure>::sse_decode(deserializer);
+                return crate::api::nearby::RsNearbyResult::Failed {
+                    failure: var_failure,
                 };
             }
             _ => {
@@ -4973,34 +6348,43 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__my_devices__create_my_devices_invite_impl(
+        47 => wire__crate__api__nearby__RsNearby_connect_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__nearby__RsNearby_disconnect_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__nearby__RsNearby_host_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__nearby__RsNearby_listen_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__nearby__RsNearby_shutdown_impl(port, ptr, rust_vec_len, data_len),
+        58 => {
+            wire__crate__api__nearby__RsNearby_stop_hosting_impl(port, ptr, rust_vec_len, data_len)
+        }
+        61 => wire__crate__api__my_devices__create_my_devices_invite_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        44 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
-        45 => {
+        62 => wire__crate__api__stream__create_stream_impl(port, ptr, rust_vec_len, data_len),
+        63 => {
             wire__crate__api__logging__enable_debug_logging_impl(port, ptr, rust_vec_len, data_len)
         }
-        46 => wire__crate__api__crypto__generate_key_pair_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__crypto__generate_security_context_impl(
+        64 => wire__crate__api__crypto__generate_key_pair_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__crypto__generate_security_context_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__api__crypto__hash_file_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__my_devices__join_my_device_impl(port, ptr, rust_vec_len, data_len),
-        52 => {
+        66 => wire__crate__api__crypto__hash_file_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__my_devices__join_my_device_impl(port, ptr, rust_vec_len, data_len),
+        70 => {
             wire__crate__api__metadata__read_file_metadata_impl(port, ptr, rust_vec_len, data_len)
         }
-        54 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
-        55 => {
+        72 => wire__crate__api__discovery__start_discovery_impl(port, ptr, rust_vec_len, data_len),
+        73 => {
             wire__crate__api__my_devices__start_my_devices_impl(port, ptr, rust_vec_len, data_len)
         }
-        56 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__nearby__start_nearby_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__server__start_server_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__crypto__verify_cert_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5018,11 +6402,43 @@ fn pde_ffi_dispatcher_sync_impl(
         27 => wire__crate__api__my_devices__RsInvite_code_impl(ptr, rust_vec_len, data_len),
         31 => wire__crate__api__my_devices__RsJoinRequest_id_impl(ptr, rust_vec_len, data_len),
         32 => wire__crate__api__my_devices__RsJoinRequest_name_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__cancel__create_cancellation_token_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__http__create_client_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__filename__is_valid_file_name_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__my_devices__my_devices_server_of_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__nearby__RsNearby_bluetooth_central_closed_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        42 => wire__crate__api__nearby__RsNearby_bluetooth_central_opened_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        43 => wire__crate__api__nearby__RsNearby_bluetooth_central_received_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        44 => wire__crate__api__nearby__RsNearby_bluetooth_peripheral_closed_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        45 => wire__crate__api__nearby__RsNearby_bluetooth_peripheral_received_impl(
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        46 => wire__crate__api__nearby__RsNearby_can_host_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__nearby__RsNearby_respond_bool_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__nearby__RsNearby_respond_done_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__nearby__RsNearby_respond_hotspot_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__nearby__RsNearby_respond_info_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__nearby__RsNearby_respond_ips_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__nearby__RsNearby_respond_probe_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__cancel__create_cancellation_token_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__http__create_client_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__filename__is_valid_file_name_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__my_devices__my_devices_server_of_impl(ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__filename__sanitize_file_name_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5171,6 +6587,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<RsMyDevices>> for RsMyDevices {
     fn into_into_dart(self) -> FrbWrapper<RsMyDevices> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<RsNearby> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<RsNearby> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<RsNearby>> for RsNearby {
+    fn into_into_dart(self) -> FrbWrapper<RsNearby> {
         self.into()
     }
 }
@@ -5798,6 +7229,315 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::my_devices::RsMyDevicesEvent>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyConnection {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.fingerprint.into_into_dart().into_dart(),
+            self.alias.into_into_dart().into_dart(),
+            self.phase.into_into_dart().into_dart(),
+            self.incoming.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyConnection
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyConnection>
+    for crate::api::nearby::RsNearbyConnection
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyConnection {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyError {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Declined => 0.into_dart(),
+            Self::Busy => 1.into_dart(),
+            Self::Lost => 2.into_dart(),
+            Self::NoHost => 3.into_dart(),
+            Self::PermissionDenied => 4.into_dart(),
+            Self::Hotspot => 5.into_dart(),
+            Self::Unreachable => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyError
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyError>
+    for crate::api::nearby::RsNearbyError
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyEvent {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::nearby::RsNearbyEvent::State { peers, connection } => [
+                0.into_dart(),
+                peers.into_into_dart().into_dart(),
+                connection.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::Status {
+                scanning,
+                visible,
+                problem,
+            } => [
+                1.into_dart(),
+                scanning.into_into_dart().into_dart(),
+                visible.into_into_dart().into_dart(),
+                problem.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::Info { request } => {
+                [2.into_dart(), request.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyEvent::LocalIps { request } => {
+                [3.into_dart(), request.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyEvent::Probe { request, peer, ips } => [
+                4.into_dart(),
+                request.into_into_dart().into_dart(),
+                peer.into_into_dart().into_dart(),
+                ips.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::Confirm { request, peer } => [
+                5.into_dart(),
+                request.into_into_dart().into_dart(),
+                peer.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::TransferActive {
+                request,
+                fingerprint,
+            } => [
+                6.into_dart(),
+                request.into_into_dart().into_dart(),
+                fingerprint.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::NetworkChanged => [7.into_dart()].into_dart(),
+            crate::api::nearby::RsNearbyEvent::HotspotStart {
+                request,
+                port,
+                ssid,
+                password,
+            } => [
+                8.into_dart(),
+                request.into_into_dart().into_dart(),
+                port.into_into_dart().into_dart(),
+                ssid.into_into_dart().into_dart(),
+                password.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::HotspotStop { request } => {
+                [9.into_dart(), request.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyEvent::HotspotJoin {
+                request,
+                ssid,
+                password,
+            } => [
+                10.into_dart(),
+                request.into_into_dart().into_dart(),
+                ssid.into_into_dart().into_dart(),
+                password.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::HotspotLeave { request } => {
+                [11.into_dart(), request.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyEvent::BluetoothWrite {
+                request,
+                link,
+                data,
+            } => [
+                12.into_dart(),
+                request.into_into_dart().into_dart(),
+                link.into_into_dart().into_dart(),
+                data.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::nearby::RsNearbyEvent::BluetoothNotify { request, data } => [
+                13.into_dart(),
+                request.into_into_dart().into_dart(),
+                data.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyEvent
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyEvent>
+    for crate::api::nearby::RsNearbyEvent
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyFailure {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.error.into_into_dart().into_dart(),
+            self.detail.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyFailure
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyFailure>
+    for crate::api::nearby::RsNearbyFailure
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyFailure {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyHostResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::nearby::RsNearbyHostResult::Hosting { hotspot } => {
+                [0.into_dart(), hotspot.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyHostResult::Failed { failure } => {
+                [1.into_dart(), failure.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyHostResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyHostResult>
+    for crate::api::nearby::RsNearbyHostResult
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyHostResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyHotspot {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.ssid.into_into_dart().into_dart(),
+            self.password.into_into_dart().into_dart(),
+            self.firewall_command.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyHotspot
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyHotspot>
+    for crate::api::nearby::RsNearbyHotspot
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyHotspot {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.fingerprint.into_into_dart().into_dart(),
+            self.alias.into_into_dart().into_dart(),
+            self.device_model.into_into_dart().into_dart(),
+            self.device_type.into_into_dart().into_dart(),
+            self.port.into_into_dart().into_dart(),
+            self.https.into_into_dart().into_dart(),
+            self.can_host.into_into_dart().into_dart(),
+            self.ips.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyInfo>
+    for crate::api::nearby::RsNearbyInfo
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyPhase {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Requesting => 0.into_dart(),
+            Self::Connecting => 1.into_dart(),
+            Self::Connected => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyPhase
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyPhase>
+    for crate::api::nearby::RsNearbyPhase
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyPhase {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::nearby::RsNearbyResult {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::nearby::RsNearbyResult::Connected { ip } => {
+                [0.into_dart(), ip.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::nearby::RsNearbyResult::Failed { failure } => {
+                [1.into_dart(), failure.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::nearby::RsNearbyResult
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::nearby::RsNearbyResult>
+    for crate::api::nearby::RsNearbyResult
+{
+    fn into_into_dart(self) -> crate::api::nearby::RsNearbyResult {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::discovery::RsOutbound {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -6279,6 +8019,13 @@ impl SseEncode for RsMyDevices {
     }
 }
 
+impl SseEncode for RsNearby {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for std::collections::HashMap<String, String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6397,6 +8144,17 @@ impl SseEncode
     }
 }
 
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
 impl SseEncode for StreamSink<f64, flutter_rust_bridge::for_generated::SseCodec> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6433,6 +8191,15 @@ impl SseEncode
         crate::api::my_devices::RsMyDevicesEvent,
         flutter_rust_bridge::for_generated::SseCodec,
     >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::api::nearby::RsNearbyEvent, flutter_rust_bridge::for_generated::SseCodec>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6614,6 +8381,16 @@ impl SseEncode for Vec<crate::api::my_devices::RsIceServer> {
     }
 }
 
+impl SseEncode for Vec<crate::api::nearby::RsNearbyInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::nearby::RsNearbyInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::my_devices::RsPeer> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -6706,6 +8483,26 @@ impl SseEncode for Option<crate::api::model::PrepareUploadResponseDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::model::PrepareUploadResponseDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::nearby::RsNearbyConnection> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::nearby::RsNearbyConnection>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::nearby::RsNearbyFailure> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::nearby::RsNearbyFailure>::sse_encode(value, serializer);
         }
     }
 }
@@ -7107,6 +8904,226 @@ impl SseEncode for crate::api::my_devices::RsMyDevicesEvent {
     }
 }
 
+impl SseEncode for crate::api::nearby::RsNearbyConnection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.fingerprint, serializer);
+        <String>::sse_encode(self.alias, serializer);
+        <crate::api::nearby::RsNearbyPhase>::sse_encode(self.phase, serializer);
+        <bool>::sse_encode(self.incoming, serializer);
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::nearby::RsNearbyError::Declined => 0,
+                crate::api::nearby::RsNearbyError::Busy => 1,
+                crate::api::nearby::RsNearbyError::Lost => 2,
+                crate::api::nearby::RsNearbyError::NoHost => 3,
+                crate::api::nearby::RsNearbyError::PermissionDenied => 4,
+                crate::api::nearby::RsNearbyError::Hotspot => 5,
+                crate::api::nearby::RsNearbyError::Unreachable => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyEvent {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::nearby::RsNearbyEvent::State { peers, connection } => {
+                <i32>::sse_encode(0, serializer);
+                <Vec<crate::api::nearby::RsNearbyInfo>>::sse_encode(peers, serializer);
+                <Option<crate::api::nearby::RsNearbyConnection>>::sse_encode(
+                    connection, serializer,
+                );
+            }
+            crate::api::nearby::RsNearbyEvent::Status {
+                scanning,
+                visible,
+                problem,
+            } => {
+                <i32>::sse_encode(1, serializer);
+                <bool>::sse_encode(scanning, serializer);
+                <bool>::sse_encode(visible, serializer);
+                <Option<String>>::sse_encode(problem, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::Info { request } => {
+                <i32>::sse_encode(2, serializer);
+                <u64>::sse_encode(request, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::LocalIps { request } => {
+                <i32>::sse_encode(3, serializer);
+                <u64>::sse_encode(request, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::Probe { request, peer, ips } => {
+                <i32>::sse_encode(4, serializer);
+                <u64>::sse_encode(request, serializer);
+                <crate::api::nearby::RsNearbyInfo>::sse_encode(peer, serializer);
+                <Vec<String>>::sse_encode(ips, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::Confirm { request, peer } => {
+                <i32>::sse_encode(5, serializer);
+                <u64>::sse_encode(request, serializer);
+                <crate::api::nearby::RsNearbyInfo>::sse_encode(peer, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::TransferActive {
+                request,
+                fingerprint,
+            } => {
+                <i32>::sse_encode(6, serializer);
+                <u64>::sse_encode(request, serializer);
+                <String>::sse_encode(fingerprint, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::NetworkChanged => {
+                <i32>::sse_encode(7, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::HotspotStart {
+                request,
+                port,
+                ssid,
+                password,
+            } => {
+                <i32>::sse_encode(8, serializer);
+                <u64>::sse_encode(request, serializer);
+                <u16>::sse_encode(port, serializer);
+                <String>::sse_encode(ssid, serializer);
+                <String>::sse_encode(password, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::HotspotStop { request } => {
+                <i32>::sse_encode(9, serializer);
+                <u64>::sse_encode(request, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::HotspotJoin {
+                request,
+                ssid,
+                password,
+            } => {
+                <i32>::sse_encode(10, serializer);
+                <u64>::sse_encode(request, serializer);
+                <String>::sse_encode(ssid, serializer);
+                <String>::sse_encode(password, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::HotspotLeave { request } => {
+                <i32>::sse_encode(11, serializer);
+                <u64>::sse_encode(request, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::BluetoothWrite {
+                request,
+                link,
+                data,
+            } => {
+                <i32>::sse_encode(12, serializer);
+                <u64>::sse_encode(request, serializer);
+                <String>::sse_encode(link, serializer);
+                <Vec<u8>>::sse_encode(data, serializer);
+            }
+            crate::api::nearby::RsNearbyEvent::BluetoothNotify { request, data } => {
+                <i32>::sse_encode(13, serializer);
+                <u64>::sse_encode(request, serializer);
+                <Vec<u8>>::sse_encode(data, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyFailure {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::nearby::RsNearbyError>::sse_encode(self.error, serializer);
+        <Option<String>>::sse_encode(self.detail, serializer);
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyHostResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::nearby::RsNearbyHostResult::Hosting { hotspot } => {
+                <i32>::sse_encode(0, serializer);
+                <crate::api::nearby::RsNearbyHotspot>::sse_encode(hotspot, serializer);
+            }
+            crate::api::nearby::RsNearbyHostResult::Failed { failure } => {
+                <i32>::sse_encode(1, serializer);
+                <crate::api::nearby::RsNearbyFailure>::sse_encode(failure, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyHotspot {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.ssid, serializer);
+        <String>::sse_encode(self.password, serializer);
+        <Option<String>>::sse_encode(self.firewall_command, serializer);
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.fingerprint, serializer);
+        <String>::sse_encode(self.alias, serializer);
+        <Option<String>>::sse_encode(self.device_model, serializer);
+        <String>::sse_encode(self.device_type, serializer);
+        <u16>::sse_encode(self.port, serializer);
+        <bool>::sse_encode(self.https, serializer);
+        <bool>::sse_encode(self.can_host, serializer);
+        <Vec<String>>::sse_encode(self.ips, serializer);
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::nearby::RsNearbyPhase::Requesting => 0,
+                crate::api::nearby::RsNearbyPhase::Connecting => 1,
+                crate::api::nearby::RsNearbyPhase::Connected => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::nearby::RsNearbyResult {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::nearby::RsNearbyResult::Connected { ip } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(ip, serializer);
+            }
+            crate::api::nearby::RsNearbyResult::Failed { failure } => {
+                <i32>::sse_encode(1, serializer);
+                <crate::api::nearby::RsNearbyFailure>::sse_encode(failure, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseEncode for crate::api::discovery::RsOutbound {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7432,6 +9449,7 @@ mod io {
     use crate::api::discovery::*;
     use crate::api::http::*;
     use crate::api::my_devices::*;
+    use crate::api::nearby::*;
     use crate::api::server::*;
     use crate::api::stream::*;
     use flutter_rust_bridge::for_generated::byteorder::{
@@ -7569,6 +9587,20 @@ mod io {
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsMyDevices>>::decrement_strong_count(ptr as _);
     }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_localsend_isolates_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_localsend_isolates_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>::decrement_strong_count(ptr as _);
+    }
 }
 #[cfg(not(target_family = "wasm"))]
 pub use io::*;
@@ -7586,6 +9618,7 @@ mod web {
     use crate::api::discovery::*;
     use crate::api::http::*;
     use crate::api::my_devices::*;
+    use crate::api::nearby::*;
     use crate::api::server::*;
     use crate::api::stream::*;
     use flutter_rust_bridge::for_generated::byteorder::{
@@ -7724,6 +9757,20 @@ mod web {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsMyDevices>>::decrement_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>::increment_strong_count(ptr as _);
+    }
+
+    #[wasm_bindgen]
+    pub fn rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RsNearby>>::decrement_strong_count(ptr as _);
     }
 }
 #[cfg(target_family = "wasm")]

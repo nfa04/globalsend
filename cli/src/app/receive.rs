@@ -492,7 +492,11 @@ impl App {
 
     pub(super) fn answer_pending(&mut self, answer: Answer) {
         let Some(pending) = self.pending.take() else {
-            self.answer_coupled(!matches!(answer, Answer::Decline));
+            let accept = !matches!(answer, Answer::Decline);
+            if self.answer_nearby(accept) {
+                return;
+            }
+            self.answer_coupled(accept);
             return;
         };
         match answer {

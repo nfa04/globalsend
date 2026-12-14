@@ -39,6 +39,7 @@ class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
     private val hotspot by lazy { Hotspot(this) }
+    private var bluetooth: Bluetooth? = null
 
     /// share_handler drops share intents arriving via onNewIntent while the Dart side
     /// is not subscribed to its media stream yet, which happens when this singleTask
@@ -81,6 +82,10 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "globalsend/hotspot")
             .setMethodCallHandler { call, result -> hotspot.handle(call, result) }
+        val bluetoothChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "globalsend/bluetooth")
+        val bluetooth = Bluetooth(this, bluetoothChannel)
+        this.bluetooth = bluetooth
+        bluetoothChannel.setMethodCallHandler(bluetooth::handle)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
@@ -148,8 +153,19 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        bluetooth?.onResume()
+    }
+
+    override fun onPause() {
+        bluetooth?.onPause()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         hotspot.dispose()
+        bluetooth?.dispose()
         super.onDestroy()
     }
 
@@ -164,6 +180,7 @@ class MainActivity : FlutterActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         hotspot.onRequestPermissionsResult(requestCode)
+        bluetooth?.onRequestPermissionsResult(requestCode, grantResults)
         if (requestCode == REQUEST_CODE_LOCAL_NETWORK) {
             pendingPermissionResult?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
             pendingPermissionResult = null

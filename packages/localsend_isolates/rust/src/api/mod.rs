@@ -7,5 +7,6 @@ pub mod logging;
 pub mod metadata;
 pub mod model;
 pub mod my_devices;
+pub mod nearby;
 pub mod server;
 pub mod stream;

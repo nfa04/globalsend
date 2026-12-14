@@ -19,6 +19,7 @@ import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/my_devices.dart';
+import 'package:localsend_isolates/rust/api/nearby.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
@@ -58,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsMyDevicesPtr =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsNearbyPtr =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
@@ -89,6 +93,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsMyDevices dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw);
 
   @protected
+  RsNearby dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw);
+
+  @protected
   Dart2RustStreamSink dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(dynamic raw);
 
   @protected
@@ -111,6 +118,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsMyDevices dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw);
+
+  @protected
+  RsNearby dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw);
 
   @protected
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
@@ -146,6 +156,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsMyDevices dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw);
 
   @protected
+  RsNearby dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw);
+
+  @protected
   RustStreamSink<double> dco_decode_StreamSink_f_64_Sse(dynamic raw);
 
   @protected
@@ -156,6 +169,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<RsMyDevicesEvent> dco_decode_StreamSink_rs_my_devices_event_Sse(dynamic raw);
+
+  @protected
+  RustStreamSink<RsNearbyEvent> dco_decode_StreamSink_rs_nearby_event_Sse(dynamic raw);
 
   @protected
   RustStreamSink<RsServerEvent> dco_decode_StreamSink_rs_server_event_Sse(dynamic raw);
@@ -206,6 +222,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsHttpClientError dco_decode_box_autoadd_rs_http_client_error(dynamic raw);
+
+  @protected
+  RsNearbyConnection dco_decode_box_autoadd_rs_nearby_connection(dynamic raw);
+
+  @protected
+  RsNearbyFailure dco_decode_box_autoadd_rs_nearby_failure(dynamic raw);
+
+  @protected
+  RsNearbyHotspot dco_decode_box_autoadd_rs_nearby_hotspot(dynamic raw);
+
+  @protected
+  RsNearbyInfo dco_decode_box_autoadd_rs_nearby_info(dynamic raw);
 
   @protected
   RsSessionResult dco_decode_box_autoadd_rs_session_result(dynamic raw);
@@ -271,6 +299,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RsIceServer> dco_decode_list_rs_ice_server(dynamic raw);
 
   @protected
+  List<RsNearbyInfo> dco_decode_list_rs_nearby_info(dynamic raw);
+
+  @protected
   List<RsPeer> dco_decode_list_rs_peer(dynamic raw);
 
   @protected
@@ -297,6 +328,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PrepareUploadResponseDto? dco_decode_opt_box_autoadd_prepare_upload_response_dto(dynamic raw);
+
+  @protected
+  RsNearbyConnection? dco_decode_opt_box_autoadd_rs_nearby_connection(dynamic raw);
+
+  @protected
+  RsNearbyFailure? dco_decode_opt_box_autoadd_rs_nearby_failure(dynamic raw);
 
   @protected
   TlsConfig? dco_decode_opt_box_autoadd_tls_config(dynamic raw);
@@ -375,6 +412,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsMyDevicesEvent dco_decode_rs_my_devices_event(dynamic raw);
+
+  @protected
+  RsNearbyConnection dco_decode_rs_nearby_connection(dynamic raw);
+
+  @protected
+  RsNearbyError dco_decode_rs_nearby_error(dynamic raw);
+
+  @protected
+  RsNearbyEvent dco_decode_rs_nearby_event(dynamic raw);
+
+  @protected
+  RsNearbyFailure dco_decode_rs_nearby_failure(dynamic raw);
+
+  @protected
+  RsNearbyHostResult dco_decode_rs_nearby_host_result(dynamic raw);
+
+  @protected
+  RsNearbyHotspot dco_decode_rs_nearby_hotspot(dynamic raw);
+
+  @protected
+  RsNearbyInfo dco_decode_rs_nearby_info(dynamic raw);
+
+  @protected
+  RsNearbyPhase dco_decode_rs_nearby_phase(dynamic raw);
+
+  @protected
+  RsNearbyResult dco_decode_rs_nearby_result(dynamic raw);
 
   @protected
   RsOutbound dco_decode_rs_outbound(dynamic raw);
@@ -473,6 +537,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsMyDevices sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer);
 
   @protected
+  RsNearby sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer);
+
+  @protected
   Dart2RustStreamSink sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     SseDeserializer deserializer,
   );
@@ -499,6 +566,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsMyDevices sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer);
+
+  @protected
+  RsNearby sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer);
 
   @protected
   Map<String, String> sse_decode_Map_String_String_None(SseDeserializer deserializer);
@@ -536,6 +606,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RsMyDevices sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer);
 
   @protected
+  RsNearby sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<double> sse_decode_StreamSink_f_64_Sse(SseDeserializer deserializer);
 
   @protected
@@ -546,6 +619,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<RsMyDevicesEvent> sse_decode_StreamSink_rs_my_devices_event_Sse(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<RsNearbyEvent> sse_decode_StreamSink_rs_nearby_event_Sse(SseDeserializer deserializer);
 
   @protected
   RustStreamSink<RsServerEvent> sse_decode_StreamSink_rs_server_event_Sse(SseDeserializer deserializer);
@@ -596,6 +672,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsHttpClientError sse_decode_box_autoadd_rs_http_client_error(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyConnection sse_decode_box_autoadd_rs_nearby_connection(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyFailure sse_decode_box_autoadd_rs_nearby_failure(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyHotspot sse_decode_box_autoadd_rs_nearby_hotspot(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyInfo sse_decode_box_autoadd_rs_nearby_info(SseDeserializer deserializer);
 
   @protected
   RsSessionResult sse_decode_box_autoadd_rs_session_result(SseDeserializer deserializer);
@@ -661,6 +749,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RsIceServer> sse_decode_list_rs_ice_server(SseDeserializer deserializer);
 
   @protected
+  List<RsNearbyInfo> sse_decode_list_rs_nearby_info(SseDeserializer deserializer);
+
+  @protected
   List<RsPeer> sse_decode_list_rs_peer(SseDeserializer deserializer);
 
   @protected
@@ -689,6 +780,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PrepareUploadResponseDto? sse_decode_opt_box_autoadd_prepare_upload_response_dto(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyConnection? sse_decode_opt_box_autoadd_rs_nearby_connection(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyFailure? sse_decode_opt_box_autoadd_rs_nearby_failure(SseDeserializer deserializer);
 
   @protected
   TlsConfig? sse_decode_opt_box_autoadd_tls_config(SseDeserializer deserializer);
@@ -767,6 +864,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RsMyDevicesEvent sse_decode_rs_my_devices_event(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyConnection sse_decode_rs_nearby_connection(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyError sse_decode_rs_nearby_error(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyEvent sse_decode_rs_nearby_event(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyFailure sse_decode_rs_nearby_failure(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyHostResult sse_decode_rs_nearby_host_result(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyHotspot sse_decode_rs_nearby_hotspot(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyInfo sse_decode_rs_nearby_info(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyPhase sse_decode_rs_nearby_phase(SseDeserializer deserializer);
+
+  @protected
+  RsNearbyResult sse_decode_rs_nearby_result(SseDeserializer deserializer);
 
   @protected
   RsOutbound sse_decode_rs_outbound(SseDeserializer deserializer);
@@ -871,6 +995,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer);
+
+  @protected
   void sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     Dart2RustStreamSink self,
     SseSerializer serializer,
@@ -899,6 +1026,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer);
 
   @protected
   void sse_encode_Map_String_String_None(Map<String, String> self, SseSerializer serializer);
@@ -943,6 +1073,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer);
+
+  @protected
   void sse_encode_StreamSink_f_64_Sse(RustStreamSink<double> self, SseSerializer serializer);
 
   @protected
@@ -953,6 +1086,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_StreamSink_rs_my_devices_event_Sse(RustStreamSink<RsMyDevicesEvent> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_StreamSink_rs_nearby_event_Sse(RustStreamSink<RsNearbyEvent> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_rs_server_event_Sse(RustStreamSink<RsServerEvent> self, SseSerializer serializer);
@@ -1004,6 +1140,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_rs_http_client_error(RsHttpClientError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_connection(RsNearbyConnection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_failure(RsNearbyFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_hotspot(RsNearbyHotspot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_info(RsNearbyInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_rs_session_result(RsSessionResult self, SseSerializer serializer);
@@ -1069,6 +1217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_rs_ice_server(List<RsIceServer> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_rs_nearby_info(List<RsNearbyInfo> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_rs_peer(List<RsPeer> self, SseSerializer serializer);
 
   @protected
@@ -1097,6 +1248,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_prepare_upload_response_dto(PrepareUploadResponseDto? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_nearby_connection(RsNearbyConnection? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_nearby_failure(RsNearbyFailure? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tls_config(TlsConfig? self, SseSerializer serializer);
@@ -1176,6 +1333,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rs_my_devices_event(RsMyDevicesEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_connection(RsNearbyConnection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_error(RsNearbyError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_event(RsNearbyEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_failure(RsNearbyFailure self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_host_result(RsNearbyHostResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_hotspot(RsNearbyHotspot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_info(RsNearbyInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_phase(RsNearbyPhase self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rs_nearby_result(RsNearbyResult self, SseSerializer serializer);
 
   @protected
   void sse_encode_rs_outbound(RsOutbound self, SseSerializer serializer);
@@ -1296,6 +1480,12 @@ class RustLibWire implements BaseWire {
 
   void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(int ptr) =>
       wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(ptr);
+
+  void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(int ptr) =>
+      wasmModule.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(ptr);
+
+  void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(int ptr) =>
+      wasmModule.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(ptr);
 }
 
 @JS('wasm_bindgen')
@@ -1339,4 +1529,8 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
   external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(int ptr);
 
   external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(int ptr);
+
+  external void rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(int ptr);
+
+  external void rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(int ptr);
 }

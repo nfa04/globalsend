@@ -3,6 +3,7 @@ mod discovery;
 mod headless;
 mod keys;
 mod my_devices;
+mod nearby;
 mod pair;
 mod receive;
 mod sending;
@@ -11,6 +12,7 @@ mod target;
 mod web_link;
 
 use crate::device_list::DeviceList;
+use crate::nearby::NearbyEvent;
 use crate::picker::Picker;
 use crate::slots::Slots;
 use crate::storage;
@@ -86,6 +88,9 @@ pub enum AppEvent {
     /// An event of the coupled devices.
     MyDevices(NodeEvent),
 
+    /// An event of the devices in Bluetooth range.
+    Nearby(NearbyEvent),
+
     /// A log line produced by a background task.
     Log { category: Category, text: String },
 }
@@ -137,17 +142,21 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
             id: device.id.clone(),
             name: device.name.clone(),
         };
-        if headless::run(&mut storage, local, &payload).await? {
+        // A coupled device which is not on the network is reached over WebRTC, not Bluetooth.
+        if headless::run(&mut storage, local, &payload, false).await? {
             return Ok(());
         }
         return my_devices::send(storage, device, payload).await;
     }
+    let bluetooth = !args.no_bluetooth;
     match (target, payload) {
         (Some(target), payload) => {
-            headless::run(&mut storage, target, &payload).await?;
+            headless::run(&mut storage, target, &payload, bluetooth).await?;
             Ok(())
         }
-        (None, Payload::Files(preselected)) => run_interactive(storage, preselected).await,
+        (None, Payload::Files(preselected)) => {
+            run_interactive(storage, preselected, bluetooth).await
+        }
         // clap only accepts `--text` together with `--to`.
         (None, Payload::Text(_)) => unreachable!("--text requires --to"),
     }
@@ -332,6 +341,9 @@ struct App {
     /// The coupled devices; `None` when there are none.
     coupled: Option<my_devices::Coupled>,
 
+    /// The devices in Bluetooth range.
+    nearby: nearby::Nearby,
+
     /// Paths given to the `send` command without `--to`: sending uses these
     /// instead of the picker, and the one transfer is the whole program.
     preselected: Vec<PathBuf>,
@@ -348,6 +360,7 @@ struct App {
 async fn run_interactive(
     storage: storage::Repository,
     preselected: Vec<PathBuf>,
+    bluetooth: bool,
 ) -> anyhow::Result<()> {
     let identity = storage.identity.clone();
     let (events_tx, mut events_rx) = mpsc::channel::<AppEvent>(64);
@@ -406,10 +419,13 @@ async fn run_interactive(
         send: None,
         overlay: Overlay::None,
         coupled: None,
+        nearby: nearby::Nearby::default(),
         preselected,
         exit_error: None,
         events_tx: events_tx.clone(),
     };
+
+    app.start_nearby(bluetooth);
 
     match app.preselected.is_empty() {
         true => {
@@ -440,6 +456,7 @@ async fn run_interactive(
     app.close_overlay();
     app.ui.set_status(None);
     let _ = crossterm::terminal::disable_raw_mode();
+    app.stop_nearby().await;
     stop_network(
         &app.server,
         app.server_stop_tx.take(),
@@ -463,7 +480,10 @@ impl App {
             AppEvent::Server(event) => self.handle_server_event(event),
             AppEvent::Web(event) => self.handle_web_event(event),
             AppEvent::Discovery(event) => self.handle_discovery(event),
-            AppEvent::Tick => self.tick(),
+            AppEvent::Tick => {
+                self.track_nearby_transfers();
+                self.tick();
+            }
             AppEvent::ReceiveFileResult {
                 session_id,
                 file_id,
@@ -507,6 +527,7 @@ impl App {
             // Only the headless mode acts on the end of the startup discovery.
             AppEvent::DiscoveryFinished => {}
             AppEvent::MyDevices(event) => self.handle_my_devices_event(event),
+            AppEvent::Nearby(event) => return self.handle_nearby_event(event),
             AppEvent::Log { category, text } => self.ui.log(category, &text),
         }
         false
@@ -539,6 +560,7 @@ impl App {
             Intent::ToggleWebReceive => self.toggle_web_receive().await,
             Intent::Answer(answer) => self.answer_pending(answer),
             Intent::OpenDeviceList => self.open_device_list(),
+            Intent::ToggleHotspot => self.toggle_hotspot(),
             Intent::PickDevice(slot) => self.start_picking(slot),
         }
         false
@@ -573,6 +595,9 @@ impl App {
         }
         if self.receive.is_some() {
             self.cancel_receive();
+            cancelled = true;
+        }
+        if self.cancel_nearby() {
             cancelled = true;
         }
         if self.cancel_coupled() {

@@ -16,6 +16,7 @@ http-body-util = { version = "0.1.4", optional = true }
 hyper = { version = "1.11.0", features = ["http1", "server"], optional = true }
 if-addrs = { version = "0.15.0", optional = true }
 hyper-util = { version = "0.1.20", features = ["server"], optional = true }
+localsend-nearby = { path = "../nearby", optional = true }
 lru = "0.18.1"
 pem = { version = "4.0.0", optional = true }
 percent-encoding = { version = "2.3.2", optional = true }
@@ -63,4 +64,6 @@ webrtc-signaling = ["tokio-tungstenite"]
 webrtc = ["crypto", "flate2", "dep:webrtc", "webrtc-signaling", "x509-parser"]
 # Coupled devices that share over WebRTC, see `src/my_devices`.
 my-devices = ["dep:hmac", "http", "webrtc"]
-full = ["crypto", "discovery", "http", "multicast", "my-devices", "webrtc"]
+# Bluetooth discovery and automatic hotspots, see `packages/nearby`.
+nearby = ["crypto", "dep:localsend-nearby", "x509-parser"]
+full = ["crypto", "discovery", "http", "multicast", "my-devices", "nearby", "webrtc"]

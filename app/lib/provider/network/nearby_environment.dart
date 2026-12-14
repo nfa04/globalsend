@@ -1,20 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/nearby_info.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
-import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
-import 'package:localsend_app/util/native/nearby/ble_transport.dart';
-import 'package:localsend_app/util/native/nearby/nearby_link.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -22,9 +18,6 @@ import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/session_status.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
-
-/// `null` where Bluetooth cannot be used.
-final nearbyTransportProvider = Provider<NearbyTransport?>((ref) => kIsWeb ? null : BleNearbyTransport());
 
 final nearbyEnvironmentProvider = Provider<NearbyEnvironment>((ref) => _AppNearbyEnvironment(ref));
 
@@ -37,6 +30,9 @@ abstract class NearbyEnvironment {
   /// Tries once to reach [peer] on one of [ips].
   Future<Device?> probe(NearbyInfo peer, List<String> ips);
 
+  /// The device a successful [probe] found.
+  Device? reached(String fingerprint);
+
   /// Asks the user whether [peer] may connect.
   Future<bool> confirm(NearbyInfo peer);
 
@@ -44,12 +40,13 @@ abstract class NearbyEnvironment {
 
   /// A hotspot was removed or left.
   Future<void> networkChanged();
-
-  Duration get retryDelay => const Duration(seconds: 1);
 }
 
 class _AppNearbyEnvironment extends NearbyEnvironment {
   final Ref _ref;
+
+  /// The devices reached by [probe], by fingerprint.
+  final Map<String, Device> _reached = {};
 
   _AppNearbyEnvironment(this._ref);
 
@@ -65,7 +62,8 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
       deviceType: info.deviceType,
       port: server?.port ?? settings.port,
       https: server?.https ?? settings.https,
-      canHost: _ref.read(hotspotDriverProvider).canHost,
+      // Filled in by the Rust code.
+      canHost: false,
       ips: await localIps(),
     );
   }
@@ -98,8 +96,14 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
     // The found device arrives on another stream.
     await Future.delayed(const Duration(milliseconds: 200));
     final device = _ref.read(nearbyDevicesProvider).devices[peer.fingerprint];
-    return device?.ip == null ? null : device;
+    if (device?.ip == null) {
+      return null;
+    }
+    return _reached[peer.fingerprint] = device!;
   }
+
+  @override
+  Device? reached(String fingerprint) => _reached[fingerprint];
 
   @override
   Future<bool> confirm(NearbyInfo peer) async {

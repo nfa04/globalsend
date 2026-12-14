@@ -1,9 +1,11 @@
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/pages/device_details_page.dart';
+import 'package:localsend_app/pages/hotspot_page.dart';
 import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
@@ -174,6 +176,21 @@ class SendTab extends StatelessWidget {
                   onPressed: () async => await ref.notifier(nearbyConnectionProvider).disconnect(),
                   icon: const Icon(Icons.link_off),
                   label: Text(t.nearbyConnection.disconnect(name: vm.connection!.alias)),
+                ),
+              ),
+            const SizedBox(height: 10),
+            if (!kIsWeb)
+              Center(
+                child: Consumer(
+                  builder: (context, ref) {
+                    final hosting = ref.watch(nearbyConnectionProvider.select((s) => s.hotspot != null));
+                    return OutlinedButton.icon(
+                      onPressed: () async => await context.push(() => const HotspotPage()),
+                      // Highlighted as long as it is on.
+                      icon: Icon(Icons.wifi_tethering, color: hosting ? Theme.of(context).colorScheme.primary : null),
+                      label: Text(t.hotspotPage.title),
+                    );
+                  },
                 ),
               ),
             const SizedBox(height: 10),

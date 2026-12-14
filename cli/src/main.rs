@@ -1,6 +1,7 @@
 mod app;
 mod banner;
 mod device_list;
+mod nearby;
 mod picker;
 mod sanitize;
 mod send_task;
@@ -79,6 +80,10 @@ pub struct Args {
     #[arg(long, env = "LOCALSEND_DESTINATION")]
     pub destination: Option<PathBuf>,
 
+    /// Do not look for devices over Bluetooth, and do not be visible to them
+    #[arg(long, env = "LOCALSEND_NO_BLUETOOTH")]
+    pub no_bluetooth: bool,
+
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -90,12 +95,14 @@ const HELP_SECTIONS: &str = "Events:\n  \
                              \nHotkeys:\n  \
                              1-9    Send files to the device with that number\n  \
                              D      Show the paired and discovered devices\n  \
+                             H      Create or stop a hotspot other devices can join\n  \
                              W+S    Toggle share via link: serve files to browsers over plain HTTP\n  \
                              W+R    Toggle receive via link: let browsers upload files over plain HTTP\n  \
                              Y/N/P  Accept / Decline / Accept-and-Pair an incoming request\n  \
                              Ctrl+C Cancel the current transfer or request, or quit when idle\n \
                              \nEnvironment Variables:\n  \
-                             XDG_CONFIG_HOME, LOCALSEND_ALIAS, LOCALSEND_PORT, LOCALSEND_DESTINATION";
+                             XDG_CONFIG_HOME, LOCALSEND_ALIAS, LOCALSEND_PORT, LOCALSEND_DESTINATION,\n  \
+                             LOCALSEND_NO_BLUETOOTH";
 
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();

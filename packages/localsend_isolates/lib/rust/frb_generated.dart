@@ -16,6 +16,7 @@ import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
 import 'package:localsend_isolates/rust/api/my_devices.dart';
+import 'package:localsend_isolates/rust/api/nearby.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
@@ -75,7 +76,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -906803801;
+  int get rustContentHash => 1215675766;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'rust_lib_localsend_app',
@@ -251,6 +252,48 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiMyDevicesRsMyDevicesShutdown({required RsMyDevices that});
 
+  void crateApiNearbyRsNearbyBluetoothCentralClosed({required RsNearby that, required String link});
+
+  void crateApiNearbyRsNearbyBluetoothCentralOpened({required RsNearby that, required String link, required int maxPacket});
+
+  void crateApiNearbyRsNearbyBluetoothCentralReceived({required RsNearby that, required String link, required List<int> data});
+
+  void crateApiNearbyRsNearbyBluetoothPeripheralClosed({required RsNearby that, required String client});
+
+  void crateApiNearbyRsNearbyBluetoothPeripheralReceived({required RsNearby that, required String client, required List<int> data});
+
+  bool crateApiNearbyRsNearbyCanHost({required RsNearby that});
+
+  Future<RsNearbyResult> crateApiNearbyRsNearbyConnect({required RsNearby that, required String fingerprint});
+
+  Future<void> crateApiNearbyRsNearbyDisconnect({required RsNearby that});
+
+  Future<RsNearbyHostResult> crateApiNearbyRsNearbyHost({required RsNearby that});
+
+  Stream<RsNearbyEvent> crateApiNearbyRsNearbyListen({required RsNearby that});
+
+  void crateApiNearbyRsNearbyRespondBool({required RsNearby that, required BigInt request, required bool value});
+
+  void crateApiNearbyRsNearbyRespondDone({required RsNearby that, required BigInt request, RsNearbyFailure? failure});
+
+  void crateApiNearbyRsNearbyRespondHotspot({
+    required RsNearby that,
+    required BigInt request,
+    required String ssid,
+    required String password,
+    RsNearbyFailure? failure,
+  });
+
+  void crateApiNearbyRsNearbyRespondInfo({required RsNearby that, required BigInt request, required RsNearbyInfo info});
+
+  void crateApiNearbyRsNearbyRespondIps({required RsNearby that, required BigInt request, required List<String> ips});
+
+  void crateApiNearbyRsNearbyRespondProbe({required RsNearby that, required BigInt request, String? ip});
+
+  Future<void> crateApiNearbyRsNearbyShutdown({required RsNearby that});
+
+  Future<void> crateApiNearbyRsNearbyStopHosting({required RsNearby that});
+
   RsCancellationToken crateApiCancelCreateCancellationToken();
 
   RsHttpClient crateApiHttpCreateClient({
@@ -311,6 +354,8 @@ abstract class RustLibApi extends BaseApi {
     required List<RsIceServer> iceServers,
     required List<RsPeer> peers,
   });
+
+  Future<RsNearby> crateApiNearbyStartNearby({required String certificate, required String privateKey});
 
   Future<RsHttpServer> crateApiServerStartServer({
     required int port,
@@ -381,6 +426,12 @@ abstract class RustLibApi extends BaseApi {
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsMyDevices;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsMyDevicesPtr;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsNearby;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsNearby;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsNearbyPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -1598,12 +1649,496 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  void crateApiNearbyRsNearbyBluetoothCentralClosed({required RsNearby that, required String link}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(link, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyBluetoothCentralClosedConstMeta,
+        argValues: [that, link],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyBluetoothCentralClosedConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_bluetooth_central_closed',
+    argNames: ['that', 'link'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyBluetoothCentralOpened({required RsNearby that, required String link, required int maxPacket}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(link, serializer);
+          sse_encode_u_32(maxPacket, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyBluetoothCentralOpenedConstMeta,
+        argValues: [that, link, maxPacket],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyBluetoothCentralOpenedConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_bluetooth_central_opened',
+    argNames: ['that', 'link', 'maxPacket'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyBluetoothCentralReceived({required RsNearby that, required String link, required List<int> data}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(link, serializer);
+          sse_encode_list_prim_u_8_loose(data, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyBluetoothCentralReceivedConstMeta,
+        argValues: [that, link, data],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyBluetoothCentralReceivedConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_bluetooth_central_received',
+    argNames: ['that', 'link', 'data'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyBluetoothPeripheralClosed({required RsNearby that, required String client}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(client, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyBluetoothPeripheralClosedConstMeta,
+        argValues: [that, client],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyBluetoothPeripheralClosedConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_bluetooth_peripheral_closed',
+    argNames: ['that', 'client'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyBluetoothPeripheralReceived({required RsNearby that, required String client, required List<int> data}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(client, serializer);
+          sse_encode_list_prim_u_8_loose(data, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyBluetoothPeripheralReceivedConstMeta,
+        argValues: [that, client, data],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyBluetoothPeripheralReceivedConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_bluetooth_peripheral_received',
+    argNames: ['that', 'client', 'data'],
+  );
+
+  @override
+  bool crateApiNearbyRsNearbyCanHost({required RsNearby that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyCanHostConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyCanHostConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_can_host',
+    argNames: ['that'],
+  );
+
+  @override
+  Future<RsNearbyResult> crateApiNearbyRsNearbyConnect({required RsNearby that, required String fingerprint}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_String(fingerprint, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_nearby_result,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyConnectConstMeta,
+        argValues: [that, fingerprint],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyConnectConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_connect',
+    argNames: ['that', 'fingerprint'],
+  );
+
+  @override
+  Future<void> crateApiNearbyRsNearbyDisconnect({required RsNearby that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyDisconnectConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyDisconnectConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_disconnect',
+    argNames: ['that'],
+  );
+
+  @override
+  Future<RsNearbyHostResult> crateApiNearbyRsNearbyHost({required RsNearby that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_nearby_host_result,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyHostConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyHostConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_host',
+    argNames: ['that'],
+  );
+
+  @override
+  Stream<RsNearbyEvent> crateApiNearbyRsNearbyListen({required RsNearby that}) {
+    final sink = RustStreamSink<RsNearbyEvent>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            final serializer = SseSerializer(generalizedFrbRustBinding);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+            sse_encode_StreamSink_rs_nearby_event_Sse(sink, serializer);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50, port: port_);
+          },
+          codec: SseCodec(
+            decodeSuccessData: sse_decode_unit,
+            decodeErrorData: null,
+          ),
+          constMeta: kCrateApiNearbyRsNearbyListenConstMeta,
+          argValues: [that, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyListenConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_listen',
+    argNames: ['that', 'sink'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondBool({required RsNearby that, required BigInt request, required bool value}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_bool(value, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondBoolConstMeta,
+        argValues: [that, request, value],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondBoolConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_bool',
+    argNames: ['that', 'request', 'value'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondDone({required RsNearby that, required BigInt request, RsNearbyFailure? failure}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_opt_box_autoadd_rs_nearby_failure(failure, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondDoneConstMeta,
+        argValues: [that, request, failure],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondDoneConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_done',
+    argNames: ['that', 'request', 'failure'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondHotspot({
+    required RsNearby that,
+    required BigInt request,
+    required String ssid,
+    required String password,
+    RsNearbyFailure? failure,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_String(ssid, serializer);
+          sse_encode_String(password, serializer);
+          sse_encode_opt_box_autoadd_rs_nearby_failure(failure, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondHotspotConstMeta,
+        argValues: [that, request, ssid, password, failure],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondHotspotConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_hotspot',
+    argNames: ['that', 'request', 'ssid', 'password', 'failure'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondInfo({required RsNearby that, required BigInt request, required RsNearbyInfo info}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_box_autoadd_rs_nearby_info(info, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondInfoConstMeta,
+        argValues: [that, request, info],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondInfoConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_info',
+    argNames: ['that', 'request', 'info'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondIps({required RsNearby that, required BigInt request, required List<String> ips}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_list_String(ips, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondIpsConstMeta,
+        argValues: [that, request, ips],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondIpsConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_ips',
+    argNames: ['that', 'request', 'ips'],
+  );
+
+  @override
+  void crateApiNearbyRsNearbyRespondProbe({required RsNearby that, required BigInt request, String? ip}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          sse_encode_u_64(request, serializer);
+          sse_encode_opt_String(ip, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyRespondProbeConstMeta,
+        argValues: [that, request, ip],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyRespondProbeConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_respond_probe',
+    argNames: ['that', 'request', 'ip'],
+  );
+
+  @override
+  Future<void> crateApiNearbyRsNearbyShutdown({required RsNearby that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyShutdownConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyShutdownConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_shutdown',
+    argNames: ['that'],
+  );
+
+  @override
+  Future<void> crateApiNearbyRsNearbyStopHosting({required RsNearby that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiNearbyRsNearbyStopHostingConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyRsNearbyStopHostingConstMeta => const TaskConstMeta(
+    debugName: 'RsNearby_stop_hosting',
+    argNames: ['that'],
+  );
+
+  @override
   RsCancellationToken crateApiCancelCreateCancellationToken() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken,
@@ -1638,7 +2173,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_ls_http_client_version(version, serializer);
           sse_encode_opt_String(expectedFingerprint, serializer);
           sse_encode_opt_box_autoadd_u_32(timeoutMs, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 60)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient,
@@ -1665,7 +2200,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(server, serializer);
           sse_encode_String(id, serializer);
           sse_encode_String(name, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 61, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite,
@@ -1689,7 +2224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 62, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1714,7 +2249,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 63, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1738,7 +2273,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_key_pair,
@@ -1762,7 +2297,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_security_context,
@@ -1793,7 +2328,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
             sse_encode_opt_list_prim_u_8_strict(bytes, serializer);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -1820,7 +2355,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -1853,7 +2388,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(id, serializer);
           sse_encode_String(name, serializer);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_rs_peer,
@@ -1878,7 +2413,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(code, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 69)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1903,7 +2438,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_file_metadata,
@@ -1928,7 +2463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 71)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1981,7 +2516,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(certPem, serializer);
           sse_encode_String(privateKeyPem, serializer);
           sse_encode_u_64(timeoutMs, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 72, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery,
@@ -2044,7 +2579,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(id, serializer);
           sse_encode_list_rs_ice_server(iceServers, serializer);
           sse_encode_list_rs_peer(peers, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 73, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices,
@@ -2060,6 +2595,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiMyDevicesStartMyDevicesConstMeta => const TaskConstMeta(
     debugName: 'start_my_devices',
     argNames: ['server', 'id', 'iceServers', 'peers'],
+  );
+
+  @override
+  Future<RsNearby> crateApiNearbyStartNearby({required String certificate, required String privateKey}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(certificate, serializer);
+          sse_encode_String(privateKey, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 74, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNearbyStartNearbyConstMeta,
+        argValues: [certificate, privateKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNearbyStartNearbyConstMeta => const TaskConstMeta(
+    debugName: 'start_nearby',
+    argNames: ['certificate', 'privateKey'],
   );
 
   @override
@@ -2091,7 +2652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(verifyChecksums, serializer);
           sse_encode_box_autoadd_web_params(web, serializer);
           sse_encode_opt_String(showToken, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 75, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer,
@@ -2117,7 +2678,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(cert, serializer);
           sse_encode_String(publicKey, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 76, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2189,6 +2750,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsMyDevices =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices;
 
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsNearby =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsNearby =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -2250,6 +2817,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearby dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   Dart2RustStreamSink dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Dart2RustStreamSinkImpl.frbInternalDcoDecode(raw as List<dynamic>);
@@ -2295,6 +2868,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RsMyDevices dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RsMyDevicesImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RsNearby dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2364,6 +2943,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearby dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   RustStreamSink<double> dco_decode_StreamSink_f_64_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
@@ -2383,6 +2968,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<RsMyDevicesEvent> dco_decode_StreamSink_rs_my_devices_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
+  RustStreamSink<RsNearbyEvent> dco_decode_StreamSink_rs_nearby_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -2483,6 +3074,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RsHttpClientError dco_decode_box_autoadd_rs_http_client_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_rs_http_client_error(raw);
+  }
+
+  @protected
+  RsNearbyConnection dco_decode_box_autoadd_rs_nearby_connection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_nearby_connection(raw);
+  }
+
+  @protected
+  RsNearbyFailure dco_decode_box_autoadd_rs_nearby_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_nearby_failure(raw);
+  }
+
+  @protected
+  RsNearbyHotspot dco_decode_box_autoadd_rs_nearby_hotspot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_nearby_hotspot(raw);
+  }
+
+  @protected
+  RsNearbyInfo dco_decode_box_autoadd_rs_nearby_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rs_nearby_info(raw);
   }
 
   @protected
@@ -2632,6 +3247,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RsNearbyInfo> dco_decode_list_rs_nearby_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_rs_nearby_info).toList();
+  }
+
+  @protected
   List<RsPeer> dco_decode_list_rs_peer(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_rs_peer).toList();
@@ -2686,6 +3307,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrepareUploadResponseDto? dco_decode_opt_box_autoadd_prepare_upload_response_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_prepare_upload_response_dto(raw);
+  }
+
+  @protected
+  RsNearbyConnection? dco_decode_opt_box_autoadd_rs_nearby_connection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rs_nearby_connection(raw);
+  }
+
+  @protected
+  RsNearbyFailure? dco_decode_opt_box_autoadd_rs_nearby_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rs_nearby_failure(raw);
   }
 
   @protected
@@ -3070,6 +3703,183 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearbyConnection dco_decode_rs_nearby_connection(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return RsNearbyConnection(
+      fingerprint: dco_decode_String(arr[0]),
+      alias: dco_decode_String(arr[1]),
+      phase: dco_decode_rs_nearby_phase(arr[2]),
+      incoming: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  RsNearbyError dco_decode_rs_nearby_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsNearbyError.values[raw as int];
+  }
+
+  @protected
+  RsNearbyEvent dco_decode_rs_nearby_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsNearbyEvent_State(
+          peers: dco_decode_list_rs_nearby_info(raw[1]),
+          connection: dco_decode_opt_box_autoadd_rs_nearby_connection(raw[2]),
+        );
+      case 1:
+        return RsNearbyEvent_Status(
+          scanning: dco_decode_bool(raw[1]),
+          visible: dco_decode_bool(raw[2]),
+          problem: dco_decode_opt_String(raw[3]),
+        );
+      case 2:
+        return RsNearbyEvent_Info(
+          request: dco_decode_u_64(raw[1]),
+        );
+      case 3:
+        return RsNearbyEvent_LocalIps(
+          request: dco_decode_u_64(raw[1]),
+        );
+      case 4:
+        return RsNearbyEvent_Probe(
+          request: dco_decode_u_64(raw[1]),
+          peer: dco_decode_box_autoadd_rs_nearby_info(raw[2]),
+          ips: dco_decode_list_String(raw[3]),
+        );
+      case 5:
+        return RsNearbyEvent_Confirm(
+          request: dco_decode_u_64(raw[1]),
+          peer: dco_decode_box_autoadd_rs_nearby_info(raw[2]),
+        );
+      case 6:
+        return RsNearbyEvent_TransferActive(
+          request: dco_decode_u_64(raw[1]),
+          fingerprint: dco_decode_String(raw[2]),
+        );
+      case 7:
+        return RsNearbyEvent_NetworkChanged();
+      case 8:
+        return RsNearbyEvent_HotspotStart(
+          request: dco_decode_u_64(raw[1]),
+          port: dco_decode_u_16(raw[2]),
+          ssid: dco_decode_String(raw[3]),
+          password: dco_decode_String(raw[4]),
+        );
+      case 9:
+        return RsNearbyEvent_HotspotStop(
+          request: dco_decode_u_64(raw[1]),
+        );
+      case 10:
+        return RsNearbyEvent_HotspotJoin(
+          request: dco_decode_u_64(raw[1]),
+          ssid: dco_decode_String(raw[2]),
+          password: dco_decode_String(raw[3]),
+        );
+      case 11:
+        return RsNearbyEvent_HotspotLeave(
+          request: dco_decode_u_64(raw[1]),
+        );
+      case 12:
+        return RsNearbyEvent_BluetoothWrite(
+          request: dco_decode_u_64(raw[1]),
+          link: dco_decode_String(raw[2]),
+          data: dco_decode_list_prim_u_8_strict(raw[3]),
+        );
+      case 13:
+        return RsNearbyEvent_BluetoothNotify(
+          request: dco_decode_u_64(raw[1]),
+          data: dco_decode_list_prim_u_8_strict(raw[2]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
+  RsNearbyFailure dco_decode_rs_nearby_failure(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RsNearbyFailure(
+      error: dco_decode_rs_nearby_error(arr[0]),
+      detail: dco_decode_opt_String(arr[1]),
+    );
+  }
+
+  @protected
+  RsNearbyHostResult dco_decode_rs_nearby_host_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsNearbyHostResult_Hosting(
+          hotspot: dco_decode_box_autoadd_rs_nearby_hotspot(raw[1]),
+        );
+      case 1:
+        return RsNearbyHostResult_Failed(
+          failure: dco_decode_box_autoadd_rs_nearby_failure(raw[1]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
+  RsNearbyHotspot dco_decode_rs_nearby_hotspot(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RsNearbyHotspot(
+      ssid: dco_decode_String(arr[0]),
+      password: dco_decode_String(arr[1]),
+      firewallCommand: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  RsNearbyInfo dco_decode_rs_nearby_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8) throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return RsNearbyInfo(
+      fingerprint: dco_decode_String(arr[0]),
+      alias: dco_decode_String(arr[1]),
+      deviceModel: dco_decode_opt_String(arr[2]),
+      deviceType: dco_decode_String(arr[3]),
+      port: dco_decode_u_16(arr[4]),
+      https: dco_decode_bool(arr[5]),
+      canHost: dco_decode_bool(arr[6]),
+      ips: dco_decode_list_String(arr[7]),
+    );
+  }
+
+  @protected
+  RsNearbyPhase dco_decode_rs_nearby_phase(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsNearbyPhase.values[raw as int];
+  }
+
+  @protected
+  RsNearbyResult dco_decode_rs_nearby_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsNearbyResult_Connected(
+          ip: dco_decode_String(raw[1]),
+        );
+      case 1:
+        return RsNearbyResult_Failed(
+          failure: dco_decode_box_autoadd_rs_nearby_failure(raw[1]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
   RsOutbound dco_decode_rs_outbound(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RsOutbound.values[raw as int];
@@ -3411,6 +4221,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearby sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
   Dart2RustStreamSink sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     SseDeserializer deserializer,
   ) {
@@ -3460,6 +4276,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RsMyDevices sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return RsMyDevicesImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsNearby sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -3533,6 +4355,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearby sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsNearbyImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
   RustStreamSink<double> sse_decode_StreamSink_f_64_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
@@ -3552,6 +4380,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<RsMyDevicesEvent> sse_decode_StreamSink_rs_my_devices_event_Sse(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
+  RustStreamSink<RsNearbyEvent> sse_decode_StreamSink_rs_nearby_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -3653,6 +4487,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RsHttpClientError sse_decode_box_autoadd_rs_http_client_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_rs_http_client_error(deserializer));
+  }
+
+  @protected
+  RsNearbyConnection sse_decode_box_autoadd_rs_nearby_connection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_nearby_connection(deserializer));
+  }
+
+  @protected
+  RsNearbyFailure sse_decode_box_autoadd_rs_nearby_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_nearby_failure(deserializer));
+  }
+
+  @protected
+  RsNearbyHotspot sse_decode_box_autoadd_rs_nearby_hotspot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_nearby_hotspot(deserializer));
+  }
+
+  @protected
+  RsNearbyInfo sse_decode_box_autoadd_rs_nearby_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rs_nearby_info(deserializer));
   }
 
   @protected
@@ -3846,6 +4704,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RsNearbyInfo> sse_decode_list_rs_nearby_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RsNearbyInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_rs_nearby_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<RsPeer> sse_decode_list_rs_peer(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3940,6 +4810,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_prepare_upload_response_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RsNearbyConnection? sse_decode_opt_box_autoadd_rs_nearby_connection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rs_nearby_connection(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  RsNearbyFailure? sse_decode_opt_box_autoadd_rs_nearby_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rs_nearby_failure(deserializer));
     } else {
       return null;
     }
@@ -4326,6 +5218,171 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsNearbyConnection sse_decode_rs_nearby_connection(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fingerprint = sse_decode_String(deserializer);
+    var var_alias = sse_decode_String(deserializer);
+    var var_phase = sse_decode_rs_nearby_phase(deserializer);
+    var var_incoming = sse_decode_bool(deserializer);
+    return RsNearbyConnection(fingerprint: var_fingerprint, alias: var_alias, phase: var_phase, incoming: var_incoming);
+  }
+
+  @protected
+  RsNearbyError sse_decode_rs_nearby_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RsNearbyError.values[inner];
+  }
+
+  @protected
+  RsNearbyEvent sse_decode_rs_nearby_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_peers = sse_decode_list_rs_nearby_info(deserializer);
+        var var_connection = sse_decode_opt_box_autoadd_rs_nearby_connection(deserializer);
+        return RsNearbyEvent_State(peers: var_peers, connection: var_connection);
+      case 1:
+        var var_scanning = sse_decode_bool(deserializer);
+        var var_visible = sse_decode_bool(deserializer);
+        var var_problem = sse_decode_opt_String(deserializer);
+        return RsNearbyEvent_Status(scanning: var_scanning, visible: var_visible, problem: var_problem);
+      case 2:
+        var var_request = sse_decode_u_64(deserializer);
+        return RsNearbyEvent_Info(request: var_request);
+      case 3:
+        var var_request = sse_decode_u_64(deserializer);
+        return RsNearbyEvent_LocalIps(request: var_request);
+      case 4:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_peer = sse_decode_box_autoadd_rs_nearby_info(deserializer);
+        var var_ips = sse_decode_list_String(deserializer);
+        return RsNearbyEvent_Probe(request: var_request, peer: var_peer, ips: var_ips);
+      case 5:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_peer = sse_decode_box_autoadd_rs_nearby_info(deserializer);
+        return RsNearbyEvent_Confirm(request: var_request, peer: var_peer);
+      case 6:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_fingerprint = sse_decode_String(deserializer);
+        return RsNearbyEvent_TransferActive(request: var_request, fingerprint: var_fingerprint);
+      case 7:
+        return RsNearbyEvent_NetworkChanged();
+      case 8:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_port = sse_decode_u_16(deserializer);
+        var var_ssid = sse_decode_String(deserializer);
+        var var_password = sse_decode_String(deserializer);
+        return RsNearbyEvent_HotspotStart(request: var_request, port: var_port, ssid: var_ssid, password: var_password);
+      case 9:
+        var var_request = sse_decode_u_64(deserializer);
+        return RsNearbyEvent_HotspotStop(request: var_request);
+      case 10:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_ssid = sse_decode_String(deserializer);
+        var var_password = sse_decode_String(deserializer);
+        return RsNearbyEvent_HotspotJoin(request: var_request, ssid: var_ssid, password: var_password);
+      case 11:
+        var var_request = sse_decode_u_64(deserializer);
+        return RsNearbyEvent_HotspotLeave(request: var_request);
+      case 12:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_link = sse_decode_String(deserializer);
+        var var_data = sse_decode_list_prim_u_8_strict(deserializer);
+        return RsNearbyEvent_BluetoothWrite(request: var_request, link: var_link, data: var_data);
+      case 13:
+        var var_request = sse_decode_u_64(deserializer);
+        var var_data = sse_decode_list_prim_u_8_strict(deserializer);
+        return RsNearbyEvent_BluetoothNotify(request: var_request, data: var_data);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  RsNearbyFailure sse_decode_rs_nearby_failure(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_error = sse_decode_rs_nearby_error(deserializer);
+    var var_detail = sse_decode_opt_String(deserializer);
+    return RsNearbyFailure(error: var_error, detail: var_detail);
+  }
+
+  @protected
+  RsNearbyHostResult sse_decode_rs_nearby_host_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_hotspot = sse_decode_box_autoadd_rs_nearby_hotspot(deserializer);
+        return RsNearbyHostResult_Hosting(hotspot: var_hotspot);
+      case 1:
+        var var_failure = sse_decode_box_autoadd_rs_nearby_failure(deserializer);
+        return RsNearbyHostResult_Failed(failure: var_failure);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  RsNearbyHotspot sse_decode_rs_nearby_hotspot(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_ssid = sse_decode_String(deserializer);
+    var var_password = sse_decode_String(deserializer);
+    var var_firewallCommand = sse_decode_opt_String(deserializer);
+    return RsNearbyHotspot(ssid: var_ssid, password: var_password, firewallCommand: var_firewallCommand);
+  }
+
+  @protected
+  RsNearbyInfo sse_decode_rs_nearby_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fingerprint = sse_decode_String(deserializer);
+    var var_alias = sse_decode_String(deserializer);
+    var var_deviceModel = sse_decode_opt_String(deserializer);
+    var var_deviceType = sse_decode_String(deserializer);
+    var var_port = sse_decode_u_16(deserializer);
+    var var_https = sse_decode_bool(deserializer);
+    var var_canHost = sse_decode_bool(deserializer);
+    var var_ips = sse_decode_list_String(deserializer);
+    return RsNearbyInfo(
+      fingerprint: var_fingerprint,
+      alias: var_alias,
+      deviceModel: var_deviceModel,
+      deviceType: var_deviceType,
+      port: var_port,
+      https: var_https,
+      canHost: var_canHost,
+      ips: var_ips,
+    );
+  }
+
+  @protected
+  RsNearbyPhase sse_decode_rs_nearby_phase(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RsNearbyPhase.values[inner];
+  }
+
+  @protected
+  RsNearbyResult sse_decode_rs_nearby_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_ip = sse_decode_String(deserializer);
+        return RsNearbyResult_Connected(ip: var_ip);
+      case 1:
+        var var_failure = sse_decode_box_autoadd_rs_nearby_failure(deserializer);
+        return RsNearbyResult_Failed(failure: var_failure);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   RsOutbound sse_decode_rs_outbound(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -4669,6 +5726,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsNearbyImpl).frbInternalSseEncode(move: true), serializer);
+  }
+
+  @protected
   void sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     Dart2RustStreamSink self,
     SseSerializer serializer,
@@ -4720,6 +5783,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize((self as RsMyDevicesImpl).frbInternalSseEncode(move: false), serializer);
+  }
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsNearbyImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
@@ -4798,6 +5867,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsNearby(RsNearby self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsNearbyImpl).frbInternalSseEncode(move: null), serializer);
+  }
+
+  @protected
   void sse_encode_StreamSink_f_64_Sse(RustStreamSink<double> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
@@ -4846,6 +5921,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_rs_my_devices_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
+  void sse_encode_StreamSink_rs_nearby_event_Sse(RustStreamSink<RsNearbyEvent> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_nearby_event,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -4966,6 +6055,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_rs_http_client_error(RsHttpClientError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_rs_http_client_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_connection(RsNearbyConnection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_nearby_connection(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_failure(RsNearbyFailure self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_nearby_failure(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_hotspot(RsNearbyHotspot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_nearby_hotspot(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_rs_nearby_info(RsNearbyInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_nearby_info(self, serializer);
   }
 
   @protected
@@ -5126,6 +6239,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_rs_nearby_info(List<RsNearbyInfo> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_rs_nearby_info(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_rs_peer(List<RsPeer> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -5209,6 +6331,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_prepare_upload_response_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_nearby_connection(RsNearbyConnection? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rs_nearby_connection(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_rs_nearby_failure(RsNearbyFailure? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rs_nearby_failure(self, serializer);
     }
   }
 
@@ -5515,6 +6657,144 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(10, serializer);
         sse_encode_String(sessionId, serializer);
         sse_encode_box_autoadd_rs_session_result(result, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_rs_nearby_connection(RsNearbyConnection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.fingerprint, serializer);
+    sse_encode_String(self.alias, serializer);
+    sse_encode_rs_nearby_phase(self.phase, serializer);
+    sse_encode_bool(self.incoming, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_error(RsNearbyError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_event(RsNearbyEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsNearbyEvent_State(peers: final peers, connection: final connection):
+        sse_encode_i_32(0, serializer);
+        sse_encode_list_rs_nearby_info(peers, serializer);
+        sse_encode_opt_box_autoadd_rs_nearby_connection(connection, serializer);
+      case RsNearbyEvent_Status(scanning: final scanning, visible: final visible, problem: final problem):
+        sse_encode_i_32(1, serializer);
+        sse_encode_bool(scanning, serializer);
+        sse_encode_bool(visible, serializer);
+        sse_encode_opt_String(problem, serializer);
+      case RsNearbyEvent_Info(request: final request):
+        sse_encode_i_32(2, serializer);
+        sse_encode_u_64(request, serializer);
+      case RsNearbyEvent_LocalIps(request: final request):
+        sse_encode_i_32(3, serializer);
+        sse_encode_u_64(request, serializer);
+      case RsNearbyEvent_Probe(request: final request, peer: final peer, ips: final ips):
+        sse_encode_i_32(4, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_box_autoadd_rs_nearby_info(peer, serializer);
+        sse_encode_list_String(ips, serializer);
+      case RsNearbyEvent_Confirm(request: final request, peer: final peer):
+        sse_encode_i_32(5, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_box_autoadd_rs_nearby_info(peer, serializer);
+      case RsNearbyEvent_TransferActive(request: final request, fingerprint: final fingerprint):
+        sse_encode_i_32(6, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_String(fingerprint, serializer);
+      case RsNearbyEvent_NetworkChanged():
+        sse_encode_i_32(7, serializer);
+      case RsNearbyEvent_HotspotStart(request: final request, port: final port, ssid: final ssid, password: final password):
+        sse_encode_i_32(8, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_u_16(port, serializer);
+        sse_encode_String(ssid, serializer);
+        sse_encode_String(password, serializer);
+      case RsNearbyEvent_HotspotStop(request: final request):
+        sse_encode_i_32(9, serializer);
+        sse_encode_u_64(request, serializer);
+      case RsNearbyEvent_HotspotJoin(request: final request, ssid: final ssid, password: final password):
+        sse_encode_i_32(10, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_String(ssid, serializer);
+        sse_encode_String(password, serializer);
+      case RsNearbyEvent_HotspotLeave(request: final request):
+        sse_encode_i_32(11, serializer);
+        sse_encode_u_64(request, serializer);
+      case RsNearbyEvent_BluetoothWrite(request: final request, link: final link, data: final data):
+        sse_encode_i_32(12, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_String(link, serializer);
+        sse_encode_list_prim_u_8_strict(data, serializer);
+      case RsNearbyEvent_BluetoothNotify(request: final request, data: final data):
+        sse_encode_i_32(13, serializer);
+        sse_encode_u_64(request, serializer);
+        sse_encode_list_prim_u_8_strict(data, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_rs_nearby_failure(RsNearbyFailure self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rs_nearby_error(self.error, serializer);
+    sse_encode_opt_String(self.detail, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_host_result(RsNearbyHostResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsNearbyHostResult_Hosting(hotspot: final hotspot):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_rs_nearby_hotspot(hotspot, serializer);
+      case RsNearbyHostResult_Failed(failure: final failure):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_rs_nearby_failure(failure, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_rs_nearby_hotspot(RsNearbyHotspot self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.ssid, serializer);
+    sse_encode_String(self.password, serializer);
+    sse_encode_opt_String(self.firewallCommand, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_info(RsNearbyInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.fingerprint, serializer);
+    sse_encode_String(self.alias, serializer);
+    sse_encode_opt_String(self.deviceModel, serializer);
+    sse_encode_String(self.deviceType, serializer);
+    sse_encode_u_16(self.port, serializer);
+    sse_encode_bool(self.https, serializer);
+    sse_encode_bool(self.canHost, serializer);
+    sse_encode_list_String(self.ips, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_phase(RsNearbyPhase self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_nearby_result(RsNearbyResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsNearbyResult_Connected(ip: final ip):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(ip, serializer);
+      case RsNearbyResult_Failed(failure: final failure):
+        sse_encode_i_32(1, serializer);
+        sse_encode_box_autoadd_rs_nearby_failure(failure, serializer);
     }
   }
 
@@ -6228,6 +7508,84 @@ class RsMyDevicesImpl extends RustOpaque implements RsMyDevices {
   Future<void> setPeers({required List<RsPeer> peers}) => RustLib.instance.api.crateApiMyDevicesRsMyDevicesSetPeers(that: this, peers: peers);
 
   Future<void> shutdown() => RustLib.instance.api.crateApiMyDevicesRsMyDevicesShutdown(
+    that: this,
+  );
+}
+
+@sealed
+class RsNearbyImpl extends RustOpaque implements RsNearby {
+  // Not to be used by end users
+  RsNearbyImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  RsNearbyImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RsNearby,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RsNearby,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RsNearbyPtr,
+  );
+
+  void bluetoothCentralClosed({required String link}) => RustLib.instance.api.crateApiNearbyRsNearbyBluetoothCentralClosed(that: this, link: link);
+
+  void bluetoothCentralOpened({required String link, required int maxPacket}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyBluetoothCentralOpened(that: this, link: link, maxPacket: maxPacket);
+
+  void bluetoothCentralReceived({required String link, required List<int> data}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyBluetoothCentralReceived(that: this, link: link, data: data);
+
+  void bluetoothPeripheralClosed({required String client}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyBluetoothPeripheralClosed(that: this, client: client);
+
+  void bluetoothPeripheralReceived({required String client, required List<int> data}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyBluetoothPeripheralReceived(that: this, client: client, data: data);
+
+  /// Whether this device can create a hotspot.
+  bool canHost() => RustLib.instance.api.crateApiNearbyRsNearbyCanHost(
+    that: this,
+  );
+
+  /// Returns an address of the device, connecting to it first if needed.
+  Future<RsNearbyResult> connect({required String fingerprint}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyConnect(that: this, fingerprint: fingerprint);
+
+  Future<void> disconnect() => RustLib.instance.api.crateApiNearbyRsNearbyDisconnect(
+    that: this,
+  );
+
+  /// Creates a hotspot other devices can join by hand.
+  Future<RsNearbyHostResult> host() => RustLib.instance.api.crateApiNearbyRsNearbyHost(
+    that: this,
+  );
+
+  /// Runs until [RsNearby::shutdown]. Can only be called once.
+  Stream<RsNearbyEvent> listen() => RustLib.instance.api.crateApiNearbyRsNearbyListen(
+    that: this,
+  );
+
+  void respondBool({required BigInt request, required bool value}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondBool(that: this, request: request, value: value);
+
+  void respondDone({required BigInt request, RsNearbyFailure? failure}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondDone(that: this, request: request, failure: failure);
+
+  void respondHotspot({required BigInt request, required String ssid, required String password, RsNearbyFailure? failure}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondHotspot(that: this, request: request, ssid: ssid, password: password, failure: failure);
+
+  void respondInfo({required BigInt request, required RsNearbyInfo info}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondInfo(that: this, request: request, info: info);
+
+  void respondIps({required BigInt request, required List<String> ips}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondIps(that: this, request: request, ips: ips);
+
+  void respondProbe({required BigInt request, String? ip}) =>
+      RustLib.instance.api.crateApiNearbyRsNearbyRespondProbe(that: this, request: request, ip: ip);
+
+  Future<void> shutdown() => RustLib.instance.api.crateApiNearbyRsNearbyShutdown(
+    that: this,
+  );
+
+  Future<void> stopHosting() => RustLib.instance.api.crateApiNearbyRsNearbyStopHosting(
     that: this,
   );
 }

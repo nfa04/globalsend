@@ -1,0 +1,41 @@
+[package]
+name = "localsend-nearby"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+async-trait = "0.1"
+base64 = "0.23"
+chacha20poly1305 = "0.10"
+futures-util = "0.3"
+getrandom = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tokio = { version = "1.53", features = ["macros", "process", "rt", "sync", "time", "io-util", "fs"] }
+tracing = "0.1"
+uuid = { version = "1.24", features = ["v4"] }
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+
+# BlueZ is used directly over D-Bus. The usual Bluetooth crates need the C library
+# of D-Bus, which the statically linked CLI cannot use.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+[target.'cfg(any(windows, target_vendor = "apple"))'.dependencies]
+ble-peripheral-rust = "0.2"
+btleplug = "0.13"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Devices_WiFiDirect", "Security_Credentials"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-core-wlan = "0.3"
+objc2-foundation = "0.3"
+
+[dev-dependencies]
+async-trait = "0.1"
+sha2 = "0.10"
+tokio = { version = "1.53", features = ["full", "test-util"] }

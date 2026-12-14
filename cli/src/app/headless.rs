@@ -7,16 +7,21 @@ use super::sending::{self, Payload, SendState};
 use super::status;
 use super::target::TargetSelector;
 use super::{AppEvent, Network, discovery, spawn_staged_discovery, start_network, stop_network};
+use crate::nearby::{CliNearby, NearbyEvent, at_address};
 use crate::sanitize;
 use crate::storage::Repository;
 use crate::ui::{Category, Ui};
 use crate::util;
-use localsend::discovery::{DiscoveryEvent, DiscoveryHandle};
+use localsend::discovery::{DiscoveryEvent, DiscoveryHandle, StatefulDevice};
 use localsend::http::server::v2::{PrepareUploadDecisionV2, ServerEventV2};
+use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::sync::mpsc;
+
+/// How long a destination which is not on the network is looked for over Bluetooth.
+const BLUETOOTH_SEARCH: Duration = Duration::from_secs(30);
 
 ///
 /// Returns `false` without sending anything if a [`TargetSelector::Coupled`]
@@ -25,6 +30,7 @@ pub(super) async fn run(
     storage: &mut Repository,
     target: TargetSelector,
     payload: &Payload,
+    bluetooth: bool,
 ) -> anyhow::Result<bool> {
     let coupled = matches!(target, TargetSelector::Coupled { .. });
     let mut ui = Ui::new();
@@ -67,6 +73,12 @@ pub(super) async fn run(
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
     let mut send: Option<SendState> = None;
+    // Only needed when the destination is not on the network, see below.
+    let mut nearby: Option<CliNearby> = None;
+    let mut waiting: Option<String> = None;
+    let search_end = tokio::time::sleep(Duration::MAX);
+    tokio::pin!(search_end);
+    let mut searching = false;
     let mut unreachable = discovery::UnreachableNotices::new();
     let result = loop {
         let event = tokio::select! {
@@ -74,8 +86,58 @@ pub(super) async fn run(
             Some(event) = server_rx.recv() => AppEvent::Server(event),
             Some(event) = discovery_rx.recv() => AppEvent::Discovery(event),
             _ = tick.tick() => AppEvent::Tick,
+            _ = &mut search_end, if searching => {
+                break Err(anyhow::anyhow!("Destination {target} was not found"));
+            }
+            // Without this the hotspot would outlive the program.
+            _ = tokio::signal::ctrl_c(), if nearby.is_some() => {
+                if let Some(send) = &send {
+                    send.cancel.token.cancel();
+                }
+                break Err(anyhow::anyhow!("Cancelled"));
+            }
         };
         match event {
+            AppEvent::Nearby(NearbyEvent::State(state)) => {
+                let TargetSelector::Alias(alias) = &target else {
+                    continue;
+                };
+                if let Some(handle) = &nearby
+                    && waiting.is_none()
+                    && let Some(peer) = state.peers.values().find(|peer| peer.alias == *alias)
+                {
+                    searching = false;
+                    waiting = Some(peer.fingerprint.clone());
+                    handle.connect(peer.fingerprint.clone());
+                    ui.log_plain("Found over Bluetooth, waiting for the other device...");
+                }
+            }
+            AppEvent::Nearby(NearbyEvent::Connected {
+                fingerprint,
+                result,
+            }) => {
+                let host = match result {
+                    Ok(host) => host,
+                    Err(reason) => break Err(anyhow::anyhow!(sanitize::single_line(&reason))),
+                };
+                let Some(device) = at_address(&discovery, &fingerprint, &host) else {
+                    break Err(anyhow::anyhow!("Destination {target} was not discovered"));
+                };
+                if let Some(handle) = &nearby {
+                    handle.set_active(HashSet::from([fingerprint]));
+                }
+                match send_to(&mut ui, storage, device, payload, &events_tx) {
+                    Ok(state) => send = Some(state),
+                    Err(reason) => break Err(anyhow::anyhow!(reason)),
+                }
+            }
+            // Nobody can answer here, and nothing asks for a hotspot.
+            AppEvent::Nearby(NearbyEvent::Confirm { .. } | NearbyEvent::Hotspot(_)) => {}
+            AppEvent::Nearby(NearbyEvent::Status(status)) => {
+                if let Some(problem) = status.problem {
+                    ui.log_plain(&format!("Bluetooth: {}", sanitize::single_line(&problem)));
+                }
+            }
             AppEvent::Server(event) => {
                 handle_server_event(&mut ui, storage, &discovery, &mut send, event)
             }
@@ -85,8 +147,28 @@ pub(super) async fn run(
             AppEvent::Tick => render_progress(&mut ui, &mut send),
             AppEvent::Log { category, text } => ui.log(category, &text),
             AppEvent::DiscoveryFinished => {
-                if coupled && target.resolve(&discovery.devices()).is_err() {
+                let found = target.resolve(&discovery.devices()).is_ok();
+                if coupled && !found {
                     break Ok(false);
+                }
+                if !found && bluetooth && matches!(target, TargetSelector::Alias(_)) {
+                    match CliNearby::start(
+                        identity.clone(),
+                        discovery.clone(),
+                        events_tx.clone(),
+                        true,
+                    ) {
+                        Ok(started) => {
+                            ui.log_plain("Not on the network, looking over Bluetooth...");
+                            nearby = Some(started);
+                            searching = true;
+                            search_end
+                                .as_mut()
+                                .reset(tokio::time::Instant::now() + BLUETOOTH_SEARCH);
+                            continue;
+                        }
+                        Err(e) => ui.log_plain(&format!("Cannot use Bluetooth: {e:#}")),
+                    }
                 }
                 match start_send(&mut ui, storage, &discovery, &target, payload, &events_tx) {
                     Ok(state) => send = Some(state),
@@ -133,6 +215,9 @@ pub(super) async fn run(
         }
     };
     ui.set_status(None);
+    if let Some(nearby) = nearby {
+        nearby.shutdown().await;
+    }
     stop_network(&server, Some(server_stop_tx), &discovery, discovery_stop_tx).await;
     result
 }
@@ -151,6 +236,16 @@ fn start_send(
     let device = discovery
         .device_by_fingerprint(&fingerprint)
         .ok_or_else(|| format!("Destination {target} was not discovered"))?;
+    send_to(ui, storage, device, payload, events_tx)
+}
+
+fn send_to(
+    ui: &mut Ui,
+    storage: &Repository,
+    device: StatefulDevice,
+    payload: &Payload,
+    events_tx: &mpsc::Sender<AppEvent>,
+) -> Result<SendState, String> {
     match payload {
         Payload::Files(paths) => sending::spawn_send(
             ui,

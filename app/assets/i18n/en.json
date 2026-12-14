@@ -84,6 +84,19 @@
     "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
     "placeItems": "Place items to share."
   },
+  "hotspotPage": {
+    "title": "Direct connection",
+    "intro": "Create a hotspot and let the other device join it. Use this if the other device is not found on its own.",
+    "create": "Create hotspot",
+    "creating": "Creating hotspot...",
+    "stop": "Stop hotspot",
+    "name": "Name",
+    "password": "Password",
+    "joinHint": "Scan the code with the camera of the other device, or choose the network in its Wi-Fi settings. Then open GlobalSend there.",
+    "firewall": "The firewall blocks the other device. Run this command:",
+    "manual": "GlobalSend cannot create a hotspot on this device. Turn one on in the system settings and let the other device join it.",
+    "failed": "The hotspot could not be created. Turn on the one in the system settings instead."
+  },
   "nearbyConnection": {
     "requestTitle": "{name} wants to send you files",
     "requestContent": "The two devices connect directly to each other. This may interrupt your Wi-Fi until the transfer is done.",

@@ -38,6 +38,10 @@ pub struct DeviceRow {
 
     /// Whether the device is paired; the pair hotkey toggles it.
     pub paired: bool,
+
+    /// Whether the device is in Bluetooth range, so it can be sent to
+    /// without an address.
+    pub bluetooth: bool,
 }
 
 /// An address of a device, with what is known about each direction of it.
@@ -127,7 +131,7 @@ impl DeviceList {
             KeyCode::Enter => {
                 // A paired device that was never discovered has no address.
                 if let Some(device) = self.selected_device()
-                    && !device.hosts.is_empty()
+                    && (!device.hosts.is_empty() || device.bluetooth)
                 {
                     return DeviceListOutcome::Send {
                         fingerprint: device.fingerprint.clone(),
@@ -240,6 +244,10 @@ fn row_item(row: &Row) -> ListItem<'_> {
                 None => "-".to_string(),
             };
             match device.hosts.is_empty() {
+                true if device.bluetooth => ListItem::new(Span::raw(format!(
+                    "  [{slot}] {} (Bluetooth)",
+                    device.alias
+                ))),
                 false => {
                     let hosts: Vec<String> = device.hosts.iter().map(host_label).collect();
                     ListItem::new(Span::raw(format!(
@@ -340,6 +348,7 @@ mod tests {
                 host("10.0.0.5", Outbound::Failed(now), false),
             ],
             paired: false,
+            bluetooth: false,
         });
 
         assert_eq!(
@@ -356,6 +365,7 @@ mod tests {
             slot: None,
             hosts: Vec::new(),
             paired: true,
+            bluetooth: false,
         });
 
         assert_eq!(rendered(&row), "  [-] Wise Cherry (offline)");

@@ -1,4 +1,15 @@
 fn main() {
+    // macOS only allows Bluetooth to programs which say why they use it.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        let plist =
+            std::path::Path::new(&std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("Info.plist");
+        println!("cargo:rerun-if-changed=Info.plist");
+        println!(
+            "cargo:rustc-link-arg-bins=-Wl,-sectcreate,__TEXT,__info_plist,{}",
+            plist.display()
+        );
+    }
+
     // VERSIONINFO metadata for the Windows exe, mirroring app/windows/runner/Runner.rc.
     // Code signing expects ProductName/ProductVersion on all signed binaries.
     if std::env::var_os("CARGO_CFG_WINDOWS").is_some() {

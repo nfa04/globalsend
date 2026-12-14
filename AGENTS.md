@@ -17,6 +17,7 @@ This is a multi-language monorepo: a Flutter app on top of a Rust protocol imple
 | `app/`                         | The Flutter app (`localsend_app`). UI, providers, persistence, platform channels.                                                                           |
 | `packages/localsend_isolates/` | Dart isolate layer + `flutter_rust_bridge` (FRB) bindings. Owns `rust/` (the Flutter plugin crate `rust_lib_localsend_app`) and `rust_builder/` (cargokit). |
 | `packages/core/`               | Rust crate `localsend`: protocol, HTTP server/client, crypto, WebRTC. No Flutter dependency.                                                                |
+| `packages/nearby/`             | Rust crate `localsend-nearby`: Bluetooth discovery, the sealed link and automatic hotspots, shared by app and CLI (re-exported as `localsend::nearby`). No Flutter dependency; on Android the app only carries the Bluetooth packets (`Bluetooth.kt`). |
 | `packages/typed_isolates/`     | Small standalone package wrapping Dart `Isolate` with typed send/receive channels.                                                                          |
 | `server/`                      | Axum WebSocket signaling server for WebRTC (`/v1/ws`, `/v1/rooms`). Deployed separately, see `server/Dockerfile`.                                          |
 | `cli/`                         | Rust CLI crate (`localsend-cli`): interactive terminal client on top of `packages/core` (v2 HTTP + multicast).                                              |

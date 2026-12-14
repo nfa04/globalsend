@@ -26,6 +26,9 @@ pub(super) enum Intent {
     /// D: open the device list overlay.
     OpenDeviceList,
 
+    /// H: turn the hotspot for other devices on or off.
+    ToggleHotspot,
+
     /// 1-9: send files to the device on that hotkey slot.
     PickDevice(u8),
 }
@@ -67,6 +70,7 @@ impl KeyDecoder {
             'n' => Some(Intent::Answer(Answer::Decline)),
             'p' => Some(Intent::Answer(Answer::AcceptAndPair)),
             'd' => Some(Intent::OpenDeviceList),
+            'h' => Some(Intent::ToggleHotspot),
             '1'..='9' => Some(Intent::PickDevice(c as u8 - b'0')),
             _ => None,
         }

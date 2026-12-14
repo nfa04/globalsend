@@ -49,6 +49,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
+  late final Translations$hotspotPage$en hotspotPage = Translations$hotspotPage$en.internal(_root);
   late final Translations$nearbyConnection$en nearbyConnection = Translations$nearbyConnection$en.internal(_root);
   late final Translations$myDevicesTab$en myDevicesTab = Translations$myDevicesTab$en.internal(_root);
   late final Translations$settingsTab$en settingsTab = Translations$settingsTab$en.internal(_root);
@@ -260,6 +261,49 @@ class Translations$sendTab$en {
 
   /// en: 'Place items to share.'
   String get placeItems => 'Place items to share.';
+}
+
+// Path: hotspotPage
+class Translations$hotspotPage$en {
+  Translations$hotspotPage$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Direct connection'
+  String get title => 'Direct connection';
+
+  /// en: 'Create a hotspot and let the other device join it. Use this if the other device is not found on its own.'
+  String get intro => 'Create a hotspot and let the other device join it. Use this if the other device is not found on its own.';
+
+  /// en: 'Create hotspot'
+  String get create => 'Create hotspot';
+
+  /// en: 'Creating hotspot...'
+  String get creating => 'Creating hotspot...';
+
+  /// en: 'Stop hotspot'
+  String get stop => 'Stop hotspot';
+
+  /// en: 'Name'
+  String get name => 'Name';
+
+  /// en: 'Password'
+  String get password => 'Password';
+
+  /// en: 'Scan the code with the camera of the other device, or choose the network in its Wi-Fi settings. Then open GlobalSend there.'
+  String get joinHint =>
+      'Scan the code with the camera of the other device, or choose the network in its Wi-Fi settings. Then open GlobalSend there.';
+
+  /// en: 'The firewall blocks the other device. Run this command:'
+  String get firewall => 'The firewall blocks the other device. Run this command:';
+
+  /// en: 'GlobalSend cannot create a hotspot on this device. Turn one on in the system settings and let the other device join it.'
+  String get manual => 'GlobalSend cannot create a hotspot on this device. Turn one on in the system settings and let the other device join it.';
+
+  /// en: 'The hotspot could not be created. Turn on the one in the system settings instead.'
+  String get failed => 'The hotspot could not be created. Turn on the one in the system settings instead.';
 }
 
 // Path: nearbyConnection

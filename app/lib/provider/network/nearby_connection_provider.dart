@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:localsend_app/model/hotspot_credentials.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:localsend_app/model/nearby_info.dart';
 import 'package:localsend_app/provider/network/nearby_environment.dart';
+import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/util/native/hotspot/hotspot_driver.dart';
-import 'package:localsend_app/util/native/nearby/nearby_link.dart';
 import 'package:localsend_isolates/model/device.dart';
+import 'package:localsend_isolates/rust/api/nearby.dart';
 import 'package:logging/logging.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -54,38 +57,54 @@ class NearbyConnection {
   const NearbyConnection({required this.fingerprint, required this.alias, required this.phase, required this.incoming});
 }
 
+/// A hotspot the user turned on, for other devices to join by hand.
+class NearbyHotspot {
+  final String ssid;
+  final String password;
+
+  /// Command the user has to run so that the other device can reach this one.
+  final String? firewallCommand;
+
+  const NearbyHotspot({required this.ssid, required this.password, this.firewallCommand});
+}
+
 class NearbyState {
   /// Devices in Bluetooth range, by fingerprint.
   final Map<String, NearbyInfo> peers;
   final NearbyConnection? connection;
 
-  const NearbyState({this.peers = const {}, this.connection});
-}
+  final NearbyHotspot? hotspot;
+  final bool creatingHotspot;
 
-final hotspotDriverProvider = Provider<HotspotDriver>((ref) => HotspotDriver.forThisPlatform());
+  /// Why the last [NearbyConnectionController.createHotspot] did not work.
+  final NearbyException? hotspotError;
+
+  /// Whether this device can create one.
+  final bool canHost;
+
+  const NearbyState({
+    this.peers = const {},
+    this.connection,
+    this.hotspot,
+    this.creatingHotspot = false,
+    this.hotspotError,
+    this.canHost = false,
+  });
+}
 
 final nearbyConnectionProvider = NotifierProvider<NearbyConnectionController, NearbyState>((ref) => NearbyConnectionController());
 
-/// Removes a hotspot which would outlive the app. Set while there is one.
+/// Removes a hotspot which would outlive the app.
 Future<void> Function()? hotspotCleanup;
 
-/// Makes devices in Bluetooth range known and, without a shared network, connects them through a hotspot.
+/// Implemented by the native code of the Android app.
+const _bluetoothChannel = MethodChannel('globalsend/bluetooth');
+
+/// Devices in Bluetooth range and, without a shared network, direct connections to them through a hotspot.
 ///
-/// The device that wants to send asks over Bluetooth. Once the other user agrees, one of the two creates a
-/// hotspot, the other one joins it, and it is removed again after the transfer.
+/// The logic is in the Rust code, which the CLI uses as well. This answers its questions.
 class NearbyConnectionController extends Notifier<NearbyState> {
-  final Map<String, List<NearbyLink>> _links = {};
-  final Map<NearbyLink, String> _owners = {};
-
-  /// The answer this device is waiting for.
-  ({String fingerprint, Set<String> types, Completer<Map<String, Object?>> completer})? _awaiting;
-
-  /// Removes or leaves the hotspot this device is on because of this controller.
-  Future<void> Function()? _cleanup;
-
-  Timer? _watch;
-  int _idle = 0;
-  bool _transferred = false;
+  RsNearby? _nearby;
   bool _started = false;
 
   @override
@@ -93,425 +112,204 @@ class NearbyConnectionController extends Notifier<NearbyState> {
 
   NearbyEnvironment get _env => ref.read(nearbyEnvironmentProvider);
 
-  HotspotDriver get _driver => ref.read(hotspotDriverProvider);
-
   Future<void> start() async {
-    final transport = ref.read(nearbyTransportProvider);
-    if (transport == null || _started) {
+    if (kIsWeb || _started) {
       return;
     }
     _started = true;
-    transport.links.listen(_onLink);
-    await transport.start();
+    try {
+      final security = ref.read(securityProvider);
+      final nearby = _nearby = await startNearby(certificate: security.certificate, privateKey: security.privateKey);
+      hotspotCleanup = () async {
+        await nearby.stopHosting();
+        await nearby.disconnect();
+      };
+      _update(canHost: nearby.canHost());
+      nearby.listen().listen((event) async {
+        try {
+          await _onEvent(nearby, event);
+        } catch (e, st) {
+          _logger.warning('Handling a nearby event failed', e, st);
+        }
+      });
+      if (Platform.isAndroid) {
+        _bluetoothChannel.setMethodCallHandler((call) async => _onBluetooth(nearby, call));
+        await _bluetoothChannel.invokeMethod<void>('start');
+      }
+    } catch (e, st) {
+      _logger.warning('Cannot look for nearby devices', e, st);
+    }
   }
 
   /// Returns the device with an address files can be sent to, connecting to it first if needed.
   Future<Device> connect(String fingerprint) async {
-    final current = state.connection;
-    if (current != null && (current.fingerprint != fingerprint || current.phase != NearbyPhase.connected)) {
-      throw const NearbyException(NearbyError.busy);
+    final nearby = _nearby;
+    if (nearby == null) {
+      throw const NearbyException(NearbyError.lost);
     }
-
-    var peer = _peer(fingerprint);
-
-    // Maybe there is a shared network already. The addresses may have changed since the introduction.
-    try {
-      await _request(fingerprint, {'t': 'refresh'}, {'hello'}, const Duration(seconds: 5));
-      peer = _peer(fingerprint);
-    } on NearbyException catch (e) {
-      _logger.info('No current addresses', e);
-    }
-    final direct = await _env.probe(peer, peer.ips);
-    if (direct != null) {
-      _idle = 0;
-      return direct;
-    }
-
-    if (current != null) {
-      // The connection does not work anymore.
-      await disconnect();
-    }
-
-    final self = await _env.self();
-    if (!self.canHost && !peer.canHost) {
-      throw const NearbyException(NearbyError.noHost);
-    }
-
-    state = _withConnection(NearbyConnection(fingerprint: fingerprint, alias: peer.alias, phase: NearbyPhase.requesting, incoming: false));
-    try {
-      final answer = await _request(fingerprint, {'t': 'connect'}, {'accept', 'decline', 'busy'}, const Duration(seconds: 60));
-      if (answer['t'] != 'accept') {
-        throw NearbyException(answer['t'] == 'busy' ? NearbyError.busy : NearbyError.declined);
-      }
-      _setPhase(NearbyPhase.connecting);
-
-      NearbyException? failure;
-      for (final selfHosts in _hostOrder(self, peer)) {
-        try {
-          final device = selfHosts ? await _connectAsHost(peer) : await _connectAsGuest(peer);
-          _setPhase(NearbyPhase.connected);
-          _startWatching();
-          return device;
-        } on NearbyException catch (e) {
-          _logger.warning('Connecting failed, ${selfHosts ? 'this' : 'the other'} device hosting', e);
-          failure = e;
-          await _releaseHotspot();
+    switch (await nearby.connect(fingerprint: fingerprint)) {
+      case RsNearbyResult_Connected():
+        final device = _env.reached(fingerprint);
+        if (device == null) {
+          throw const NearbyException(NearbyError.unreachable);
         }
-      }
-      throw failure!;
-    } catch (_) {
-      await disconnect();
-      rethrow;
+        return device;
+      case RsNearbyResult_Failed(:final failure):
+        throw NearbyException(NearbyError.values.byName(failure.error.name), failure.detail);
     }
   }
 
   /// Ends the connection and removes or leaves the hotspot.
-  Future<void> disconnect({bool notify = true}) async {
-    final connection = state.connection;
-    if (connection == null) {
-      return;
-    }
-    state = _withConnection(null);
-    _watch?.cancel();
-    _watch = null;
-    _awaiting?.completer.completeError(const NearbyException(NearbyError.lost));
-    _awaiting = null;
-    if (notify) {
-      unawaited(_send(connection.fingerprint, {'t': 'bye'}).catchError((_) {}));
-    }
-    await _releaseHotspot();
+  Future<void> disconnect() async {
+    await _nearby?.disconnect();
   }
 
-  /// Called regularly while connected. Ends the connection once nothing is being transferred anymore.
-  Future<void> checkIdle() async {
-    final connection = state.connection;
-    if (connection == null) {
+  /// Creates a hotspot which stays until [stopHotspot].
+  Future<void> createHotspot() async {
+    final nearby = _nearby;
+    if (nearby == null || state.creatingHotspot || state.hotspot != null) {
       return;
     }
-    if (_env.transferActive(connection.fingerprint)) {
-      _transferred = true;
-      _idle = 0;
-      return;
-    }
-    _idle++;
-    // The device which asked ends it. The other one only gives up if that does not arrive.
-    final limit = !connection.incoming ? 5 : (_transferred ? 30 : 90);
-    if (_idle >= limit) {
-      await disconnect();
+    _update(creatingHotspot: true, hotspotError: () => null);
+    switch (await nearby.host()) {
+      case RsNearbyHostResult_Hosting(:final hotspot):
+        _update(
+          creatingHotspot: false,
+          hotspot: () => NearbyHotspot(ssid: hotspot.ssid, password: hotspot.password, firewallCommand: hotspot.firewallCommand),
+        );
+      case RsNearbyHostResult_Failed(:final failure):
+        _update(
+          creatingHotspot: false,
+          hotspotError: () => NearbyException(NearbyError.values.byName(failure.error.name), failure.detail),
+        );
     }
   }
 
-  /// Which side tries to create the hotspot, best first. Computers are more reliable at it than phones.
-  List<bool> _hostOrder(NearbyInfo self, NearbyInfo peer) {
-    int rank(NearbyInfo info) => info.deviceType == DeviceType.desktop ? 1 : 0;
-    return [
-      if (self.canHost) true,
-      if (peer.canHost) false,
-    ]..sort((a, b) => rank(b ? self : peer) - rank(a ? self : peer));
+  Future<void> stopHotspot() async {
+    _update(hotspot: () => null);
+    await _nearby?.stopHosting();
   }
 
-  Future<Device> _connectAsHost(NearbyInfo peer) async {
-    final hosted = await _startHotspot();
-    final answer = await _request(
-      peer.fingerprint,
-      {'t': 'join', 'ssid': hosted.hotspot.credentials.ssid, 'password': hosted.hotspot.credentials.password},
-      {'joined', 'failed'},
-      const Duration(seconds: 90),
+  void _update({
+    Map<String, NearbyInfo>? peers,
+    NearbyConnection? Function()? connection,
+    NearbyHotspot? Function()? hotspot,
+    bool? creatingHotspot,
+    NearbyException? Function()? hotspotError,
+    bool? canHost,
+  }) {
+    state = NearbyState(
+      peers: peers ?? state.peers,
+      connection: connection == null ? state.connection : connection(),
+      hotspot: hotspot == null ? state.hotspot : hotspot(),
+      creatingHotspot: creatingHotspot ?? state.creatingHotspot,
+      hotspotError: hotspotError == null ? state.hotspotError : hotspotError(),
+      canHost: canHost ?? state.canHost,
     );
-    if (answer['t'] == 'failed') {
-      throw _failure(answer);
-    }
-    return _probeRepeatedly(peer, NearbyInfo.stringList(answer['ips']));
   }
 
-  Future<Device> _connectAsGuest(NearbyInfo peer) async {
-    final answer = await _request(peer.fingerprint, {'t': 'host'}, {'hosting', 'failed'}, const Duration(seconds: 60));
-    if (answer case {'t': 'hosting', 'ssid': final String ssid, 'password': final String password}) {
-      await _joinHotspot(HotspotCredentials(ssid: ssid, password: password));
-      try {
-        return await _probeRepeatedly(peer, NearbyInfo.stringList(answer['ips']));
-      } on NearbyException catch (e) {
-        final firewall = answer['firewall'];
-        throw firewall is String ? NearbyException(e.error, firewall) : e;
-      }
-    }
-    throw _failure(answer);
-  }
-
-  Future<({HostedHotspot hotspot, List<String> ips})> _startHotspot() async {
-    final previous = (await _env.localIps()).toSet();
-    final HostedHotspot hotspot;
-    try {
-      hotspot = await _driver.start(port: (await _env.self()).port);
-    } on HotspotException catch (e) {
-      throw _fromHotspot(e);
-    }
-    _holdHotspot(_driver.stop);
-    return (hotspot: hotspot, ips: await _newIps(previous));
-  }
-
-  /// Returns the addresses of this device on the joined network.
-  Future<List<String>> _joinHotspot(HotspotCredentials credentials) async {
-    final previous = (await _env.localIps()).toSet();
-    try {
-      await _driver.join(credentials);
-    } on HotspotException catch (e) {
-      throw _fromHotspot(e);
-    }
-    _holdHotspot(_driver.leave);
-    return _newIps(previous);
-  }
-
-  /// Getting an address takes a moment.
-  Future<List<String>> _newIps(Set<String> previous) async {
-    var ips = <String>[];
-    for (var i = 0; i < 10; i++) {
-      ips = await _env.localIps();
-      final added = ips.where((ip) => !previous.contains(ip)).toList();
-      if (added.isNotEmpty) {
-        return added;
-      }
-      await Future.delayed(_env.retryDelay);
-    }
-    return ips;
-  }
-
-  Future<Device> _probeRepeatedly(NearbyInfo peer, List<String> ips) async {
-    for (var i = 0; i < 15 && state.connection != null; i++) {
-      final device = await _env.probe(peer, ips);
-      if (device != null) {
-        return device;
-      }
-      await Future.delayed(_env.retryDelay);
-    }
-    throw const NearbyException(NearbyError.unreachable);
-  }
-
-  void _holdHotspot(Future<void> Function() cleanup) {
-    _cleanup = cleanup;
-    // Also run when the app quits.
-    hotspotCleanup = cleanup;
-  }
-
-  Future<void> _releaseHotspot() async {
-    final cleanup = _cleanup;
-    if (cleanup == null) {
-      return;
-    }
-    _cleanup = null;
-    hotspotCleanup = null;
-    try {
-      await cleanup();
-    } catch (e) {
-      _logger.warning('Could not remove the hotspot', e);
-    }
-    await _env.networkChanged();
-  }
-
-  void _onLink(NearbyLink link) {
-    link.messages.listen(
-      (message) async {
+  Future<void> _onEvent(RsNearby nearby, RsNearbyEvent event) async {
+    switch (event) {
+      case RsNearbyEvent_State(:final peers, :final connection):
+        _update(
+          peers: {for (final peer in peers) peer.fingerprint: _fromRust(peer)},
+          connection: () => connection == null
+              ? null
+              : NearbyConnection(
+                  fingerprint: connection.fingerprint,
+                  alias: connection.alias,
+                  phase: NearbyPhase.values.byName(connection.phase.name),
+                  incoming: connection.incoming,
+                ),
+        );
+      case RsNearbyEvent_Status(:final scanning, :final visible, :final problem):
+        _logger.info('Bluetooth: scanning $scanning, visible $visible${problem == null ? '' : ', $problem'}');
+      case RsNearbyEvent_Info(:final request):
+        final info = await _env.self();
+        nearby.respondInfo(
+          request: request,
+          info: RsNearbyInfo(
+            fingerprint: info.fingerprint,
+            alias: info.alias,
+            deviceModel: info.deviceModel,
+            deviceType: info.deviceType.name,
+            port: info.port,
+            https: info.https,
+            canHost: info.canHost,
+            ips: info.ips,
+          ),
+        );
+      case RsNearbyEvent_LocalIps(:final request):
+        nearby.respondIps(request: request, ips: await _env.localIps());
+      case RsNearbyEvent_Probe(:final request, :final peer, :final ips):
+        final device = await _env.probe(_fromRust(peer), ips);
+        nearby.respondProbe(request: request, ip: device?.ip);
+      case RsNearbyEvent_Confirm(:final request, :final peer):
+        nearby.respondBool(request: request, value: await _env.confirm(_fromRust(peer)));
+      case RsNearbyEvent_TransferActive(:final request, :final fingerprint):
+        nearby.respondBool(request: request, value: _env.transferActive(fingerprint));
+      case RsNearbyEvent_NetworkChanged():
+        await _env.networkChanged();
+      case RsNearbyEvent_HotspotStart(:final request, :final ssid, :final password):
         try {
-          await _onMessage(link, message);
-        } catch (e, st) {
-          _logger.warning('Handling a nearby message failed', e, st);
+          final hotspot = await const HotspotDriver().start(ssid: ssid, password: password);
+          nearby.respondHotspot(request: request, ssid: hotspot.ssid, password: hotspot.password);
+        } on HotspotException catch (e) {
+          nearby.respondHotspot(request: request, ssid: '', password: '', failure: _failure(e));
         }
-      },
-      onDone: () async => await _onLinkClosed(link),
-    );
-    unawaited(_introduce(link));
+      case RsNearbyEvent_HotspotStop(:final request):
+        await _hotspot(nearby, request, const HotspotDriver().stop);
+      case RsNearbyEvent_HotspotJoin(:final request, :final ssid, :final password):
+        await _hotspot(nearby, request, () => const HotspotDriver().join(ssid: ssid, password: password));
+      case RsNearbyEvent_HotspotLeave(:final request):
+        await _hotspot(nearby, request, const HotspotDriver().leave);
+      case RsNearbyEvent_BluetoothWrite(:final request, :final link, :final data):
+        final sent = await _bluetoothChannel.invokeMethod<bool>('write', {'link': link, 'data': data});
+        nearby.respondBool(request: request, value: sent ?? false);
+      case RsNearbyEvent_BluetoothNotify(:final request, :final data):
+        final sent = await _bluetoothChannel.invokeMethod<bool>('notify', {'data': data});
+        nearby.respondBool(request: request, value: sent ?? false);
+    }
   }
 
-  Future<void> _introduce(NearbyLink link) async {
+  Future<void> _hotspot(RsNearby nearby, BigInt request, Future<void> Function() change) async {
     try {
-      await link.send({'t': 'hello', ...(await _env.self()).toJson()});
-    } catch (e) {
-      _logger.info('Could not introduce this device', e);
+      await change();
+      nearby.respondDone(request: request);
+    } on HotspotException catch (e) {
+      nearby.respondDone(request: request, failure: _failure(e));
     }
   }
 
-  Future<void> _onMessage(NearbyLink link, Map<String, Object?> message) async {
-    final type = message['t'];
-    if (type == 'hello') {
-      final info = NearbyInfo.tryFromJson(message);
-      if (info == null) {
-        return;
-      }
-      _owners[link] = info.fingerprint;
-      final links = _links.putIfAbsent(info.fingerprint, () => []);
-      if (!links.contains(link)) {
-        links.add(link);
-      }
-      state = NearbyState(peers: {...state.peers, info.fingerprint: info}, connection: state.connection);
-      _complete(info.fingerprint, message);
-      return;
-    }
-
-    final fingerprint = _owners[link];
-    if (fingerprint == null) {
-      return;
-    }
-
-    // Only a connection the user agreed to may change the network of this device.
-    final accepted = switch (state.connection) {
-      final c? => c.incoming && c.fingerprint == fingerprint && c.phase != NearbyPhase.requesting,
-      null => false,
-    };
-
-    switch (type) {
-      case 'refresh':
-        await _introduce(link);
-      case 'connect':
-        await _onRequest(fingerprint);
-      case 'host' when accepted:
-        try {
-          // Left over from a failed attempt the other way around.
-          await _releaseHotspot();
-          final hosted = await _startHotspot();
-          _setPhase(NearbyPhase.connected);
-          await _send(fingerprint, {
-            't': 'hosting',
-            'ssid': hosted.hotspot.credentials.ssid,
-            'password': hosted.hotspot.credentials.password,
-            'ips': hosted.ips,
-            'firewall': hosted.hotspot.firewallCommand,
-          });
-        } on NearbyException catch (e) {
-          await _send(fingerprint, {'t': 'failed', 'error': e.error.name, 'detail': e.detail});
-        }
-      case 'join' when accepted:
-        if (message case {'ssid': final String ssid, 'password': final String password}) {
-          try {
-            await _releaseHotspot();
-            final ips = await _joinHotspot(HotspotCredentials(ssid: ssid, password: password));
-            _setPhase(NearbyPhase.connected);
-            await _send(fingerprint, {'t': 'joined', 'ips': ips});
-          } on NearbyException catch (e) {
-            await _send(fingerprint, {'t': 'failed', 'error': e.error.name, 'detail': e.detail});
-          }
-        }
-      case 'bye':
-        if (state.connection?.fingerprint == fingerprint) {
-          await disconnect(notify: false);
-        }
-      default:
-        _complete(fingerprint, message);
+  void _onBluetooth(RsNearby nearby, MethodCall call) {
+    final arguments = (call.arguments as Map).cast<String, Object?>();
+    switch (call.method) {
+      case 'centralOpened':
+        nearby.bluetoothCentralOpened(link: arguments['link'] as String, maxPacket: arguments['maxPacket'] as int);
+      case 'centralReceived':
+        nearby.bluetoothCentralReceived(link: arguments['link'] as String, data: arguments['data'] as Uint8List);
+      case 'centralClosed':
+        nearby.bluetoothCentralClosed(link: arguments['link'] as String);
+      case 'peripheralReceived':
+        nearby.bluetoothPeripheralReceived(client: arguments['client'] as String, data: arguments['data'] as Uint8List);
+      case 'peripheralClosed':
+        nearby.bluetoothPeripheralClosed(client: arguments['client'] as String);
     }
   }
 
-  Future<void> _onRequest(String fingerprint) async {
-    final peer = state.peers[fingerprint];
-    if (peer == null) {
-      return;
-    }
-    if (state.connection != null) {
-      await _send(fingerprint, {'t': 'busy'});
-      return;
-    }
-    final request = NearbyConnection(fingerprint: fingerprint, alias: peer.alias, phase: NearbyPhase.requesting, incoming: true);
-    state = _withConnection(request);
+  RsNearbyFailure _failure(HotspotException e) => RsNearbyFailure(
+    error: e.error == HotspotError.permissionDenied ? RsNearbyError.permissionDenied : RsNearbyError.hotspot,
+    detail: e.detail,
+  );
 
-    final accepted = await _env.confirm(peer);
-    // Withdrawn in the meantime.
-    if (!identical(state.connection, request)) {
-      return;
-    }
-    if (!accepted) {
-      state = _withConnection(null);
-      await _send(fingerprint, {'t': 'decline'});
-      return;
-    }
-    _setPhase(NearbyPhase.connecting);
-    _startWatching();
-    await _send(fingerprint, {'t': 'accept'});
-  }
-
-  Future<void> _onLinkClosed(NearbyLink link) async {
-    final fingerprint = _owners.remove(link);
-    if (fingerprint == null) {
-      return;
-    }
-    final links = _links[fingerprint];
-    links?.remove(link);
-    if (links != null && links.isNotEmpty) {
-      return;
-    }
-    _links.remove(fingerprint);
-    state = NearbyState(peers: {...state.peers}..remove(fingerprint), connection: state.connection);
-
-    // A transfer over an established hotspot does not need Bluetooth.
-    final connection = state.connection;
-    if (connection != null && connection.fingerprint == fingerprint && connection.phase != NearbyPhase.connected) {
-      await disconnect(notify: false);
-    }
-  }
-
-  Future<void> _send(String fingerprint, Map<String, Object?> message) async {
-    final links = _links[fingerprint];
-    if (links == null || links.isEmpty) {
-      throw const NearbyException(NearbyError.lost);
-    }
-    try {
-      await links.last.send(message);
-    } catch (e) {
-      throw NearbyException(NearbyError.lost, e.toString());
-    }
-  }
-
-  Future<Map<String, Object?>> _request(String fingerprint, Map<String, Object?> message, Set<String> types, Duration timeout) async {
-    final completer = Completer<Map<String, Object?>>();
-    // The connection may end while the message is still being sent.
-    completer.future.ignore();
-    _awaiting = (fingerprint: fingerprint, types: types, completer: completer);
-    try {
-      await _send(fingerprint, message);
-      return await completer.future.timeout(
-        timeout,
-        onTimeout: () => throw NearbyException(message['t'] == 'connect' ? NearbyError.declined : NearbyError.lost),
-      );
-    } finally {
-      if (identical(_awaiting?.completer, completer)) {
-        _awaiting = null;
-      }
-    }
-  }
-
-  void _complete(String fingerprint, Map<String, Object?> message) {
-    final awaiting = _awaiting;
-    if (awaiting == null || awaiting.fingerprint != fingerprint || !awaiting.types.contains(message['t'])) {
-      return;
-    }
-    _awaiting = null;
-    awaiting.completer.complete(message);
-  }
-
-  NearbyInfo _peer(String fingerprint) => state.peers[fingerprint] ?? (throw const NearbyException(NearbyError.lost));
-
-  void _startWatching() {
-    _idle = 0;
-    _transferred = false;
-    _watch?.cancel();
-    _watch = Timer.periodic(const Duration(seconds: 2), (_) async => await checkIdle());
-  }
-
-  void _setPhase(NearbyPhase phase) {
-    final connection = state.connection;
-    if (connection == null) {
-      // Cancelled while an operation was running.
-      return;
-    }
-    state = _withConnection(
-      NearbyConnection(fingerprint: connection.fingerprint, alias: connection.alias, phase: phase, incoming: connection.incoming),
-    );
-  }
-
-  NearbyState _withConnection(NearbyConnection? connection) => NearbyState(peers: state.peers, connection: connection);
-
-  NearbyException _failure(Map<String, Object?> answer) {
-    final detail = answer['detail'];
-    return NearbyException(NearbyError.values.asNameMap()[answer['error']] ?? NearbyError.hotspot, detail is String ? detail : null);
-  }
-
-  NearbyException _fromHotspot(HotspotException e) =>
-      NearbyException(e.error == HotspotError.permissionDenied ? NearbyError.permissionDenied : NearbyError.hotspot, e.detail);
+  NearbyInfo _fromRust(RsNearbyInfo info) => NearbyInfo(
+    fingerprint: info.fingerprint,
+    alias: info.alias,
+    deviceModel: info.deviceModel,
+    deviceType: DeviceType.values.asNameMap()[info.deviceType] ?? DeviceType.desktop,
+    port: info.port,
+    https: info.https,
+    canHost: info.canHost,
+    ips: info.ips,
+  );
 }

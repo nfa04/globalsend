@@ -15,3 +15,6 @@ pub mod webrtc;
 #[cfg(feature = "http")]
 pub use reqwest;
 pub use serde_json;
+
+#[cfg(feature = "nearby")]
+pub mod nearby;

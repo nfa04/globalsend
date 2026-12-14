@@ -4,6 +4,7 @@ members = [
     "cli",
     "packages/core",
     "packages/localsend_isolates/rust",
+    "packages/nearby",
     "server",
 ]
 # Patched third-party crates, not ours to test or lint.

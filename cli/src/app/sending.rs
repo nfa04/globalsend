@@ -124,6 +124,7 @@ pub(super) fn text_transfer(ui: &mut Ui, text: Bytes) -> Transfer {
 /// An outgoing transfer driven by the send task.
 pub(super) struct SendState {
     pub(super) session_id: Option<String>,
+    pub(super) fingerprint: String,
     pub(super) alias: String,
     pub(super) host: String,
     pub(super) total_bytes: u64,
@@ -273,6 +274,7 @@ fn spawn_transfer(
     let cancel = send_task::SendCancel::new();
     let state = SendState {
         session_id: None,
+        fingerprint: device.device.fingerprint.clone(),
         alias: sanitize::single_line(&device.device.alias),
         host,
         total_bytes,
@@ -343,19 +345,26 @@ impl App {
         let device = self
             .slots
             .fingerprint_by_slot(slot)
-            .and_then(|fingerprint| self.discovery.device_by_fingerprint(fingerprint));
-        let Some(device) = device else {
+            .and_then(|fingerprint| {
+                let alias = self
+                    .discovery
+                    .device_by_fingerprint(fingerprint)
+                    .map(|stored| stored.device.alias)
+                    .or_else(|| self.nearby_peer(fingerprint).map(|peer| peer.alias))?;
+                Some((fingerprint.to_string(), alias))
+            });
+        let Some((fingerprint, alias)) = device else {
             self.ui
                 .log(Category::Send, &format!("No device on [{slot}]"));
             return;
         };
         if !self.preselected.is_empty() {
-            self.start_send(&device.device.fingerprint, self.preselected.clone());
+            self.start_send(&fingerprint, self.preselected.clone());
             return;
         }
         self.open_picker(PickerTarget::Device {
-            fingerprint: device.device.fingerprint.clone(),
-            alias: sanitize::single_line(&device.device.alias),
+            alias: sanitize::single_line(&alias),
+            fingerprint,
         });
     }
 
@@ -426,9 +435,19 @@ impl App {
             self.ui.log(Category::Send, "A send is already in progress");
             return;
         }
+        // Found over Bluetooth: it may have to be connected first. The address
+        // of the network discovery may be one of an earlier network.
+        if self.nearby_peer(fingerprint).is_some() {
+            self.send_nearby(fingerprint, picked);
+            return;
+        }
         let Some(device) = self.discovery.device_by_fingerprint(fingerprint) else {
             return;
         };
+        self.start_send_to(device, picked);
+    }
+
+    pub(super) fn start_send_to(&mut self, device: StatefulDevice, picked: Vec<PathBuf>) {
         match spawn_send(
             &mut self.ui,
             self.storage.identity.clone(),

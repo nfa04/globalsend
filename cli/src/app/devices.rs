@@ -42,6 +42,7 @@ impl App {
                 slot: self.slots.get(fingerprint),
                 hosts: discovered.as_ref().map(channel_hosts).unwrap_or_default(),
                 paired: true,
+                bluetooth: self.nearby_peer(fingerprint).is_some(),
             }));
         }
         if empty {
@@ -62,6 +63,27 @@ impl App {
                 slot: self.slots.get(&stored.device.fingerprint),
                 hosts: channel_hosts(&stored),
                 paired: false,
+                bluetooth: self.nearby_peer(&stored.device.fingerprint).is_some(),
+            }));
+        }
+        // Those which are only in Bluetooth range.
+        for peer in self.nearby_peers() {
+            if self.storage.paired.contains(&peer.fingerprint)
+                || self
+                    .discovery
+                    .device_by_fingerprint(&peer.fingerprint)
+                    .is_some()
+            {
+                continue;
+            }
+            empty = false;
+            rows.push(Row::Device(DeviceRow {
+                fingerprint: peer.fingerprint.clone(),
+                alias: sanitize::single_line(&peer.alias),
+                slot: self.slots.get(&peer.fingerprint),
+                hosts: Vec::new(),
+                paired: false,
+                bluetooth: true,
             }));
         }
         if empty {
@@ -84,14 +106,19 @@ impl App {
                 return !self.preselected.is_empty();
             }
             DeviceListOutcome::Send { fingerprint } => {
+                let alias = self
+                    .discovery
+                    .device_by_fingerprint(&fingerprint)
+                    .map(|stored| stored.device.alias)
+                    .or_else(|| self.nearby_peer(&fingerprint).map(|peer| peer.alias));
                 if self.preselected.is_empty()
-                    && let Some(device) = self.discovery.device_by_fingerprint(&fingerprint)
+                    && let Some(alias) = alias
                 {
                     // The list stays open until the picker takes over its
                     // alternate screen, so the main screen never shows.
                     self.open_picker(PickerTarget::Device {
-                        fingerprint: device.device.fingerprint.clone(),
-                        alias: sanitize::single_line(&device.device.alias),
+                        alias: sanitize::single_line(&alias),
+                        fingerprint,
                     });
                 } else {
                     self.close_overlay();
