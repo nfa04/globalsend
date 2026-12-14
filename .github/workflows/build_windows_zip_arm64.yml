@@ -27,6 +27,9 @@ jobs:
     needs: build
     runs-on: windows-11-arm
     environment: packaging
+    env:
+      # A push build without the secrets stays unsigned, a release fails instead.
+      SIGN: ${{ secrets.AZURE_CLIENT_ID != '' || github.event_name != 'push' }}
     permissions:
       id-token: write # OIDC token for Azure login
       contents: read
@@ -79,6 +82,7 @@ jobs:
         run: flutter build windows
 
       - name: Azure login
+        if: env.SIGN == 'true'
         uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -87,6 +91,7 @@ jobs:
 
       # Sign before "Add DLL files" so the Microsoft-signed CRT DLLs keep their original signature
       - name: Sign app binaries (Azure Trusted Signing)
+        if: env.SIGN == 'true'
         uses: azure/trusted-signing-action@v2
         with:
           endpoint: https://neu.codesigning.azure.net/
@@ -99,6 +104,7 @@ jobs:
           timestamp-digest: SHA256
 
       - name: Verify signature
+        if: env.SIGN == 'true'
         continue-on-error: true
         run: |
           $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\arm64\signtool.exe' | Select-Object -Last 1

@@ -43,13 +43,20 @@ jobs:
         working-directory: ${{ env.APK_BUILD_DIR }}
         env:
           ENCODED_STRING: ${{ secrets.ANDROID_KEY_PROPERTIES }}
-        run: echo $ENCODED_STRING | base64 -di > app/android/key.properties
+        # Without the secrets, a push build is signed with a debug key.
+        run: |
+          if [ -n "$ENCODED_STRING" ] || [ "$GITHUB_EVENT_NAME" != push ]; then
+            echo $ENCODED_STRING | base64 -di > app/android/key.properties
+          fi
 
       - name: Decode android-keystore.jks file
         working-directory: ${{ env.APK_BUILD_DIR }}
         env:
           ENCODED_STRING: ${{ secrets.ANDROID_KEY_STORE }}
-        run: mkdir secrets && echo $ENCODED_STRING | base64 -di > secrets/android-keystore.jks
+        run: |
+          if [ -n "$ENCODED_STRING" ] || [ "$GITHUB_EVENT_NAME" != push ]; then
+            mkdir secrets && echo $ENCODED_STRING | base64 -di > secrets/android-keystore.jks
+          fi
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5

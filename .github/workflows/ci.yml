@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, my-devices]
   pull_request:
     branches: [main]
 
@@ -88,6 +88,8 @@ jobs:
         run: cargo test --features full
       - name: Test (signaling server)
         run: cargo test --package server
+      - name: Test (nearby devices, CLI)
+        run: cargo test --package localsend-nearby --package localsend-cli
       - name: Check (plugin crate, CLI)
         run: cargo check --package rust_lib_localsend_app --package localsend-cli
 

@@ -1,0 +1,60 @@
+# Runs the builds of release.yml on every push, without drafting a release.
+# Secrets are not passed on: Android is signed with a debug key and Windows stays unsigned.
+name: Push builds
+
+on:
+  push:
+    branches: [my-devices]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_apk:
+    uses: ./.github/workflows/build_android_apk.yml
+
+  build_tar_x86_64:
+    uses: ./.github/workflows/build_linux_tar_x64.yml
+
+  build_tar_arm_64:
+    uses: ./.github/workflows/build_linux_tar_arm64.yml
+
+  build_deb_x86_64:
+    uses: ./.github/workflows/build_linux_deb_x64.yml
+
+  build_deb_arm_64:
+    uses: ./.github/workflows/build_linux_deb_arm64.yml
+
+  build_rpm_x86_64:
+    uses: ./.github/workflows/build_linux_rpm_x64.yml
+
+  build_appimage_x86_64:
+    uses: ./.github/workflows/build_linux_appimage_x64.yml
+
+  build_windows_zip_x86_64:
+    uses: ./.github/workflows/build_windows_zip_x64.yml
+    permissions:
+      id-token: write # OIDC token for Azure login
+      contents: read
+
+  build_windows_zip_arm_64:
+    uses: ./.github/workflows/build_windows_zip_arm64.yml
+    permissions:
+      id-token: write # OIDC token for Azure login
+      contents: read
+
+  build_windows_exe_x86_64:
+    uses: ./.github/workflows/build_windows_exe.yml
+    permissions:
+      id-token: write # OIDC token for Azure login
+      contents: read
+
+  build_cli_linux:
+    uses: ./.github/workflows/build_linux_cli.yml
+
+  build_cli_windows_exe:
+    uses: ./.github/workflows/build_windows_cli_exe.yml
+    permissions:
+      id-token: write # OIDC token for Azure login
+      contents: read
