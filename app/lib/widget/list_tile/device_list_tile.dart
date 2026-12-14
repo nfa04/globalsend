@@ -15,6 +15,9 @@ class DeviceListTile extends StatelessWidget {
 
   final String? info;
   final double? progress;
+
+  /// Found over Bluetooth, there is no connection to it yet.
+  final bool bluetooth;
   final VoidCallback? onTap;
   final VoidCallback? onDetailsTap;
 
@@ -24,6 +27,7 @@ class DeviceListTile extends StatelessWidget {
     this.nameOverride,
     this.info,
     this.progress,
+    this.bluetooth = false,
     this.onTap,
     this.onDetailsTap,
   });
@@ -71,7 +75,7 @@ class DeviceListTile extends StatelessWidget {
               DeviceBadge(
                 backgroundColor: badgeColor,
                 foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
-                label: 'WebRTC',
+                label: bluetooth ? 'Bluetooth' : 'WebRTC',
               ),
             if (device.deviceModel != null)
               DeviceBadge(

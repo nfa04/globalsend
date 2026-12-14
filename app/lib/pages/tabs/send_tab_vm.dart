@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -9,11 +10,13 @@ import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/web_share_page.dart';
 import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/address_input_dialog.dart';
 import 'package:localsend_app/widget/dialogs/favorite_dialog.dart';
@@ -28,6 +31,10 @@ class SendTabVm {
   final List<String> localIps;
   final Iterable<Device> nearbyDevices;
   final List<FavoriteDevice> favoriteDevices;
+
+  /// Devices in Bluetooth range which are not reachable over the network.
+  final List<Device> bluetoothDevices;
+  final NearbyConnection? connection;
   final Future<void> Function(BuildContext context) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
@@ -40,6 +47,8 @@ class SendTabVm {
     required this.localIps,
     required this.nearbyDevices,
     required this.favoriteDevices,
+    required this.bluetoothDevices,
+    required this.connection,
     required this.onTapAddress,
     required this.onTapFavorite,
     required this.onTapSendMode,
@@ -54,6 +63,8 @@ final sendTabVmProvider = ViewProvider((ref) {
   final localIps = ref.watch(localIpProvider).localIps;
   final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values;
   final favoriteDevices = ref.watch(favoritesProvider);
+  final nearby = ref.watch(nearbyConnectionProvider);
+  final reachable = ref.watch(nearbyDevicesProvider).allDevices.keys.toSet();
 
   return SendTabVm(
     sendMode: sendMode,
@@ -61,6 +72,11 @@ final sendTabVmProvider = ViewProvider((ref) {
     localIps: localIps,
     nearbyDevices: nearbyDevices,
     favoriteDevices: favoriteDevices,
+    bluetoothDevices: [
+      for (final peer in nearby.peers.values)
+        if (!reachable.contains(peer.fingerprint)) peer.toDevice(),
+    ],
+    connection: nearby.connection,
     onTapAddress: (context) async {
       var files = ref.read(selectedSendingFilesProvider);
       if (files.isEmpty) {
@@ -153,14 +169,19 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty) {
+      if (files.isEmpty || !context.mounted) {
+        return;
+      }
+
+      final target = await _reach(context, ref, device);
+      if (target == null) {
         return;
       }
 
       await ref
           .notifier(sendProvider)
           .startSession(
-            target: device,
+            target: target,
             files: files,
             background: false,
           );
@@ -200,7 +221,12 @@ final sendTabVmProvider = ViewProvider((ref) {
 
       files = ref.read(selectedSendingFilesProvider);
 
-      if (files.isEmpty) {
+      if (files.isEmpty || !context.mounted) {
+        return;
+      }
+
+      final target = await _reach(context, ref, device);
+      if (target == null) {
         return;
       }
 
@@ -212,13 +238,37 @@ final sendTabVmProvider = ViewProvider((ref) {
       await ref
           .notifier(sendProvider)
           .startSession(
-            target: device,
+            target: target,
             files: files,
             background: true,
           );
     },
   );
 });
+
+/// A device found over Bluetooth has to be connected before files can be sent to it.
+Future<Device?> _reach(BuildContext context, Ref ref, Device device) async {
+  if (device.ip != null || !ref.read(nearbyConnectionProvider).peers.containsKey(device.fingerprint)) {
+    return device;
+  }
+  try {
+    return await ref.notifier(nearbyConnectionProvider).connect(device.fingerprint);
+  } on NearbyException catch (e) {
+    if (context.mounted) {
+      final message = switch (e.error) {
+        NearbyError.declined => t.nearbyConnection.errorDeclined,
+        NearbyError.busy => t.nearbyConnection.errorBusy,
+        NearbyError.lost => t.nearbyConnection.errorLost,
+        NearbyError.noHost => t.nearbyConnection.errorNoHost,
+        NearbyError.permissionDenied => t.nearbyConnection.errorPermission,
+        NearbyError.hotspot => t.nearbyConnection.errorHotspot,
+        NearbyError.unreachable => t.nearbyConnection.errorUnreachable,
+      };
+      context.showSnackBar(e.detail == null ? message : '$message\n${e.detail}');
+    }
+    return null;
+  }
+}
 
 class SendTabInitAction extends AsyncGlobalAction {
   final BuildContext context;

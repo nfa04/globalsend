@@ -1,3 +1,4 @@
+import CoreWLAN
 import Cocoa
 import FlutterMacOS
 import Defaults
@@ -31,6 +32,46 @@ class AppDelegate: FlutterAppDelegate {
     func registerMethodChannel(binaryMessenger: FlutterBinaryMessenger) {
         channel = FlutterMethodChannel(name: "main-delegate-channel", binaryMessenger: binaryMessenger)
         channel?.setMethodCallHandler(handleFlutterCall)
+        registerHotspotChannel(binaryMessenger: binaryMessenger)
+    }
+
+    /// Joins the hotspot of another device. Apps cannot create a hotspot on macOS.
+    private func registerHotspotChannel(binaryMessenger: FlutterBinaryMessenger) {
+        let hotspotChannel = FlutterMethodChannel(name: "globalsend/hotspot", binaryMessenger: binaryMessenger)
+        hotspotChannel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
+            let interface = CWWiFiClient.shared().interface()
+            switch call.method {
+            case "join":
+                guard let arguments = call.arguments as? [String: String], let ssid = arguments["ssid"], let password = arguments["password"] else {
+                    result(FlutterError(code: "FAILED", message: "Invalid arguments", details: nil))
+                    return
+                }
+                guard let interface = interface else {
+                    result(FlutterError(code: "UNSUPPORTED", message: "No Wi-Fi", details: nil))
+                    return
+                }
+                // Scanning takes a few seconds.
+                DispatchQueue.global(qos: .userInitiated).async {
+                    var response: Any? = nil
+                    do {
+                        if let network = try interface.scanForNetworks(withName: ssid).first {
+                            try interface.associate(to: network, password: password.isEmpty ? nil : password)
+                        } else {
+                            response = FlutterError(code: "FAILED", message: "\(ssid) was not found", details: nil)
+                        }
+                    } catch {
+                        response = FlutterError(code: "FAILED", message: error.localizedDescription, details: nil)
+                    }
+                    DispatchQueue.main.async { result(response) }
+                }
+            case "leave":
+                // macOS goes back to a known network on its own.
+                interface?.disassociate()
+                result(nil)
+            default:
+                result(FlutterMethodNotImplemented)
+            }
+        }
     }
 
     override func applicationDidFinishLaunching(_ notification: Notification) {

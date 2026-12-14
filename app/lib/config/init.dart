@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
+import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
@@ -245,6 +246,9 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
 
   // ignore: unawaited_futures
   ref.notifier(myDevicesProvider).start();
+
+  // ignore: unawaited_futures
+  ref.notifier(nearbyConnectionProvider).start();
 
   if (appStart) {
     if (defaultTargetPlatform == TargetPlatform.macOS) {

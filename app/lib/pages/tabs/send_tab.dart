@@ -8,6 +8,7 @@ import 'package:localsend_app/pages/tabs/send_tab_vm.dart';
 import 'package:localsend_app/pages/troubleshoot_page.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
+import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
@@ -116,7 +117,7 @@ class SendTab extends StatelessWidget {
                 ),
               ],
             ),
-            if (vm.nearbyDevices.isEmpty)
+            if (vm.nearbyDevices.isEmpty && vm.bluetoothDevices.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
                 child: Opacity(
@@ -147,6 +148,34 @@ class SendTab extends StatelessWidget {
                 ),
               );
             }),
+            ...vm.bluetoothDevices.map((device) {
+              final favoriteEntry = vm.favoriteDevices.findDevice(device);
+              final connection = vm.connection?.fingerprint == device.fingerprint ? vm.connection : null;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10, left: _horizontalPadding, right: _horizontalPadding),
+                child: DeviceListTile(
+                  device: device,
+                  bluetooth: true,
+                  info: switch (connection?.phase) {
+                    NearbyPhase.requesting => t.nearbyConnection.waiting,
+                    NearbyPhase.connecting => t.nearbyConnection.connecting,
+                    NearbyPhase.connected || null => null,
+                  },
+                  isFavorite: favoriteEntry != null,
+                  nameOverride: favoriteEntry?.alias,
+                  onTap: () async =>
+                      vm.sendMode == SendMode.multiple ? await vm.onTapDeviceMultiSend(context, device) : await vm.onTapDevice(context, device),
+                ),
+              );
+            }),
+            if (vm.connection != null && vm.connection!.phase == NearbyPhase.connected)
+              Center(
+                child: TextButton.icon(
+                  onPressed: () async => await ref.notifier(nearbyConnectionProvider).disconnect(),
+                  icon: const Icon(Icons.link_off),
+                  label: Text(t.nearbyConnection.disconnect(name: vm.connection!.alias)),
+                ),
+              ),
             const SizedBox(height: 10),
             Center(
               child: TextButton(

@@ -49,6 +49,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
+  late final Translations$nearbyConnection$en nearbyConnection = Translations$nearbyConnection$en.internal(_root);
   late final Translations$myDevicesTab$en myDevicesTab = Translations$myDevicesTab$en.internal(_root);
   late final Translations$settingsTab$en settingsTab = Translations$settingsTab$en.internal(_root);
   late final Translations$troubleshootPage$en troubleshootPage = Translations$troubleshootPage$en.internal(_root);
@@ -259,6 +260,51 @@ class Translations$sendTab$en {
 
   /// en: 'Place items to share.'
   String get placeItems => 'Place items to share.';
+}
+
+// Path: nearbyConnection
+class Translations$nearbyConnection$en {
+  Translations$nearbyConnection$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: '{name} wants to send you files'
+  String requestTitle({required Object name}) => '${name} wants to send you files';
+
+  /// en: 'The two devices connect directly to each other. This may interrupt your Wi-Fi until the transfer is done.'
+  String get requestContent => 'The two devices connect directly to each other. This may interrupt your Wi-Fi until the transfer is done.';
+
+  /// en: 'Waiting for the other device to accept...'
+  String get waiting => 'Waiting for the other device to accept...';
+
+  /// en: 'Connecting...'
+  String get connecting => 'Connecting...';
+
+  /// en: 'Disconnect from {name}'
+  String disconnect({required Object name}) => 'Disconnect from ${name}';
+
+  /// en: 'The other device did not accept.'
+  String get errorDeclined => 'The other device did not accept.';
+
+  /// en: 'The other device is busy.'
+  String get errorBusy => 'The other device is busy.';
+
+  /// en: 'The other device is out of range.'
+  String get errorLost => 'The other device is out of range.';
+
+  /// en: 'These two devices cannot connect directly. Connect both to the same Wi-Fi or hotspot.'
+  String get errorNoHost => 'These two devices cannot connect directly. Connect both to the same Wi-Fi or hotspot.';
+
+  /// en: 'Allow GlobalSend to access nearby devices and try again.'
+  String get errorPermission => 'Allow GlobalSend to access nearby devices and try again.';
+
+  /// en: 'Could not connect directly. Make sure Wi-Fi is turned on, or connect both devices to the same Wi-Fi or hotspot.'
+  String get errorHotspot => 'Could not connect directly. Make sure Wi-Fi is turned on, or connect both devices to the same Wi-Fi or hotspot.';
+
+  /// en: 'The devices are connected but cannot reach each other.'
+  String get errorUnreachable => 'The devices are connected but cannot reach each other.';
 }
 
 // Path: myDevicesTab

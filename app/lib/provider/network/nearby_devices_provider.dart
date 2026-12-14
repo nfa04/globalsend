@@ -81,6 +81,20 @@ class ClearFoundDevicesAction extends ReduxAction<NearbyDevicesService, NearbyDe
   }
 }
 
+/// Forgets one found device.
+class RemoveFoundDeviceAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
+  final String fingerprint;
+
+  RemoveFoundDeviceAction(this.fingerprint);
+
+  @override
+  NearbyDevicesState reduce() {
+    return state.copyWith(
+      devices: {...state.devices}..remove(fingerprint),
+    );
+  }
+}
+
 /// Registers a device in the state.
 /// It will override any existing device with the same fingerprint: the
 /// incoming device is the merged store state, so it already carries every

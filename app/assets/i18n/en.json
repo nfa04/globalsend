@@ -84,6 +84,20 @@
     "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
     "placeItems": "Place items to share."
   },
+  "nearbyConnection": {
+    "requestTitle": "{name} wants to send you files",
+    "requestContent": "The two devices connect directly to each other. This may interrupt your Wi-Fi until the transfer is done.",
+    "waiting": "Waiting for the other device to accept...",
+    "connecting": "Connecting...",
+    "disconnect": "Disconnect from {name}",
+    "errorDeclined": "The other device did not accept.",
+    "errorBusy": "The other device is busy.",
+    "errorLost": "The other device is out of range.",
+    "errorNoHost": "These two devices cannot connect directly. Connect both to the same Wi-Fi or hotspot.",
+    "errorPermission": "Allow GlobalSend to access nearby devices and try again.",
+    "errorHotspot": "Could not connect directly. Make sure Wi-Fi is turned on, or connect both devices to the same Wi-Fi or hotspot.",
+    "errorUnreachable": "The devices are connected but cannot reach each other."
+  },
   "myDevicesTab": {
     "title": "My devices",
     "addDevice": "Add device",

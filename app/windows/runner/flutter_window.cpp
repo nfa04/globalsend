@@ -25,11 +25,13 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  hotspot_channel_ = RegisterHotspotChannel(flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   return true;
 }
 
 void FlutterWindow::OnDestroy() {
+  hotspot_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
