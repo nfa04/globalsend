@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
+import 'package:localsend_app/model/persistence/my_device.dart';
 import 'package:localsend_app/model/persistence/quick_save_mode.dart';
 import 'package:localsend_app/model/persistence/receive_history_entry.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -34,12 +35,12 @@ final _logger = Logger('PersistenceService');
 
 String get _windowsFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\LocalSend\\settings.json';
+  return '$appData\\GlobalSend\\settings.json';
 }
 
 String get _windowsLegacyFile {
   final appData = Platform.environment['APPDATA'];
-  return '$appData\\org.localsend\\localsend_app\\shared_preferences.json';
+  return '$appData\\org.globalsend\\globalsend_app\\shared_preferences.json';
 }
 
 // Version of the storage
@@ -48,9 +49,9 @@ const _version = 'ls_version';
 // Security keys (generated on first app start)
 const _securityContext = 'ls_security_context';
 
-// WebRTC
-const _signalingServers = 'ls_signaling_servers';
-const _stunServers = 'ls_stun_servers';
+// My devices
+const _myDevices = 'ls_my_devices';
+const _myDevicesConfig = 'ls_my_devices_config';
 
 // Received file history
 const _receiveHistory = 'ls_receive_history';
@@ -229,30 +230,26 @@ class PersistenceService {
     await _prefs.setString(_securityContext, jsonEncode(context));
   }
 
-  List<String>? getSignalingServers() {
-    final serversRaw = _prefs.getString(_signalingServers);
-    if (serversRaw == null) {
-      return null;
+  List<MyDevice> getMyDevices() {
+    final devicesRaw = _prefs.getStringList(_myDevices) ?? [];
+    return devicesRaw.map((entry) => MyDevice.fromJson(jsonDecode(entry))).toList();
+  }
+
+  Future<void> setMyDevices(List<MyDevice> devices) async {
+    final devicesRaw = devices.map((entry) => jsonEncode(entry.toJson())).toList();
+    await _prefs.setStringList(_myDevices, devicesRaw);
+  }
+
+  MyDevicesConfig getMyDevicesConfig() {
+    final configRaw = _prefs.getString(_myDevicesConfig);
+    if (configRaw == null) {
+      return const MyDevicesConfig();
     }
-
-    return (jsonDecode(serversRaw) as List).cast<String>();
+    return MyDevicesConfig.fromJson(jsonDecode(configRaw));
   }
 
-  Future<void> setSignalingServers(List<String> servers) async {
-    await _prefs.setString(_signalingServers, jsonEncode(servers));
-  }
-
-  List<String>? getStunServers() {
-    final serversRaw = _prefs.getString(_stunServers);
-    if (serversRaw == null) {
-      return null;
-    }
-
-    return (jsonDecode(serversRaw) as List).cast<String>();
-  }
-
-  Future<void> setStunServers(List<String> servers) async {
-    await _prefs.setString(_stunServers, jsonEncode(servers));
+  Future<void> setMyDevicesConfig(MyDevicesConfig config) async {
+    await _prefs.setString(_myDevicesConfig, jsonEncode(config.toJson()));
   }
 
   List<ReceiveHistoryEntry> getReceiveHistory() {

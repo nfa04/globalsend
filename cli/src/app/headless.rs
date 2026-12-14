@@ -109,9 +109,12 @@ pub(super) async fn run(
                     false => Err(anyhow::anyhow!("Transfer failed")),
                 };
             }
-            // No keyboard, no accepted receive sessions and no web links in
-            // this mode.
-            AppEvent::Key(_) | AppEvent::ReceiveFileResult { .. } | AppEvent::Web(_) => {}
+            // No keyboard, no accepted receive sessions, no web links and no
+            // coupled devices (see `my_devices::send`) in this mode.
+            AppEvent::Key(_)
+            | AppEvent::ReceiveFileResult { .. }
+            | AppEvent::Web(_)
+            | AppEvent::MyDevices(_) => {}
         }
     };
     ui.set_status(None);

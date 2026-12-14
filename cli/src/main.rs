@@ -28,6 +28,39 @@ pub enum Command {
         #[arg(value_name = "PATH", required_unless_present = "text", num_args = 1..)]
         paths: Vec<PathBuf>,
     },
+
+    /// Add one of your own devices, to share with it from any network
+    Pair {
+        /// The code shown by the other device; without it, one is shown here
+        #[arg(value_name = "CODE", conflicts_with = "server")]
+        code: Option<String>,
+
+        /// Rendezvous server for the shown code, e.g. wss://example.com
+        /// [default: config.toml, else the one of the last pairing]
+        #[arg(long, value_name = "URL")]
+        server: Option<String>,
+    },
+
+    /// Remove one of your devices
+    Unpair {
+        /// The exact name of the device
+        name: String,
+    },
+
+    /// Choose whether files from one of your devices are received without asking
+    AutoAccept {
+        /// The exact name of the device
+        name: String,
+
+        #[arg(value_enum)]
+        state: Toggle,
+    },
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+pub enum Toggle {
+    On,
+    Off,
 }
 
 /// LocalSend CLI

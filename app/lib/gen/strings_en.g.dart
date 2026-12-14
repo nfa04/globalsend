@@ -43,12 +43,13 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
   // Translations
 
-  /// en: 'LocalSend'
-  String get appName => 'LocalSend';
+  /// en: 'GlobalSend'
+  String get appName => 'GlobalSend';
 
   late final Translations$general$en general = Translations$general$en.internal(_root);
   late final Translations$receiveTab$en receiveTab = Translations$receiveTab$en.internal(_root);
   late final Translations$sendTab$en sendTab = Translations$sendTab$en.internal(_root);
+  late final Translations$myDevicesTab$en myDevicesTab = Translations$myDevicesTab$en.internal(_root);
   late final Translations$settingsTab$en settingsTab = Translations$settingsTab$en.internal(_root);
   late final Translations$troubleshootPage$en troubleshootPage = Translations$troubleshootPage$en.internal(_root);
   late final Translations$networkInterfacesPage$en networkInterfacesPage = Translations$networkInterfacesPage$en.internal(_root);
@@ -260,6 +261,89 @@ class Translations$sendTab$en {
   String get placeItems => 'Place items to share.';
 }
 
+// Path: myDevicesTab
+class Translations$myDevicesTab$en {
+  Translations$myDevicesTab$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'My devices'
+  String get title => 'My devices';
+
+  /// en: 'Add device'
+  String get addDevice => 'Add device';
+
+  /// en: 'Enter code'
+  String get enterCode => 'Enter code';
+
+  /// en: 'Scan code'
+  String get scanCode => 'Scan code';
+
+  /// en: 'Code of the other device'
+  String get codeHint => 'Code of the other device';
+
+  /// en: 'On your other device, choose "Enter code" and scan or paste this code. It works once and expires after 10 minutes. Only share it with your own devices.'
+  String get showCodeHint =>
+      'On your other device, choose "Enter code" and scan or paste this code. It works once and expires after 10 minutes. Only share it with your own devices.';
+
+  /// en: 'Add "{name}" to your devices? It will be able to send you files.'
+  String confirmAdd({required Object name}) => 'Add "${name}" to your devices? It will be able to send you files.';
+
+  /// en: 'Confirm on the other device...'
+  String get waitingForConfirmation => 'Confirm on the other device...';
+
+  /// en: 'This code belongs to another server ({server}). Change the server in the connection settings first.'
+  String otherServer({required Object server}) =>
+      'This code belongs to another server (${server}). Change the server in the connection settings first.';
+
+  /// en: 'Connection settings'
+  String get connectionSettings => 'Connection settings';
+
+  /// en: 'Server'
+  String get server => 'Server';
+
+  /// en: 'TURN relay (optional)'
+  String get turn => 'TURN relay (optional)';
+
+  /// en: 'TURN username'
+  String get turnUsername => 'TURN username';
+
+  /// en: 'TURN password'
+  String get turnPassword => 'TURN password';
+
+  /// en: 'Set a server in the connection settings, or enter the code of another device.'
+  String get noServer => 'Set a server in the connection settings, or enter the code of another device.';
+
+  /// en: 'Connecting...'
+  String get connecting => 'Connecting...';
+
+  /// en: 'No devices yet. Add one to send files to it from any network.'
+  String get empty => 'No devices yet. Add one to send files to it from any network.';
+
+  /// en: 'Tap an online device to pick and send files.'
+  String get tapToPick => 'Tap an online device to pick and send files.';
+
+  /// en: '(one) {Tap an online device to send {n} file.} (other) {Tap an online device to send {n} files.}'
+  String tapToSend({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one: 'Tap an online device to send ${n} file.',
+    other: 'Tap an online device to send ${n} files.',
+  );
+
+  /// en: '{name} is offline.'
+  String deviceOffline({required Object name}) => '${name} is offline.';
+
+  /// en: 'Accept files automatically'
+  String get autoAccept => 'Accept files automatically';
+
+  /// en: '{name} wants to send you files'
+  String incoming({required Object name}) => '${name} wants to send you files';
+
+  late final Translations$myDevicesTab$status$en status = Translations$myDevicesTab$status$en.internal(_root);
+}
+
 // Path: settingsTab
 class Translations$settingsTab$en {
   Translations$settingsTab$en.internal(this._root);
@@ -317,9 +401,9 @@ class Translations$networkInterfacesPage$en {
   /// en: 'Network Interfaces'
   String get title => 'Network Interfaces';
 
-  /// en: 'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
+  /// en: 'By default, GlobalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.'
   String get info =>
-      'By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
+      'By default, GlobalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.';
 
   /// en: 'Preview'
   String get preview => 'Preview';
@@ -469,8 +553,8 @@ class Translations$receiveOptionsPage$en {
   /// en: 'Save to folder'
   String get destination => _root.settingsTab.receive.destination;
 
-  /// en: '(LocalSend folder)'
-  String get appDirectory => '(LocalSend folder)';
+  /// en: '(GlobalSend folder)'
+  String get appDirectory => '(GlobalSend folder)';
 
   /// en: 'Save media to gallery'
   String get saveToGallery => _root.settingsTab.receive.saveToGallery;
@@ -569,8 +653,8 @@ class Translations$webSharePage$en {
   /// en: 'The PIN is "{pin}"'
   String pinHint({required Object pin}) => 'The PIN is "${pin}"';
 
-  /// en: 'LocalSend uses a self-signed certificate. You need to accept it in your browser.'
-  String get encryptionHint => 'LocalSend uses a self-signed certificate. You need to accept it in your browser.';
+  /// en: 'GlobalSend uses a self-signed certificate. You need to accept it in your browser.'
+  String get encryptionHint => 'GlobalSend uses a self-signed certificate. You need to accept it in your browser.';
 
   /// en: 'Pending requests: {n}'
   String pendingRequests({required Object n}) => 'Pending requests: ${n}';
@@ -596,11 +680,11 @@ class Translations$aboutPage$en {
 
   // Translations
 
-  /// en: 'About LocalSend'
-  String get title => 'About LocalSend';
+  /// en: 'About GlobalSend'
+  String get title => 'About GlobalSend';
 
   List<String> get description => [
-    'LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
+    'GlobalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.',
     'This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage.',
   ];
 
@@ -628,8 +712,8 @@ class Translations$donationPage$en {
   /// en: 'Donate'
   String get title => 'Donate';
 
-  /// en: 'LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.'
-  String get info => 'LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.';
+  /// en: 'GlobalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.'
+  String get info => 'GlobalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.';
 
   /// en: 'Donate {amount}'
   String donate({required Object amount}) => 'Donate ${amount}';
@@ -814,8 +898,8 @@ class Translations$tray$en {
   /// en: 'Open'
   String get open => _root.general.open;
 
-  /// en: 'Quit LocalSend'
-  String get close => 'Quit LocalSend';
+  /// en: 'Quit GlobalSend'
+  String get close => 'Quit GlobalSend';
 
   /// en: 'Exit'
   String get closeWindows => 'Exit';
@@ -1047,6 +1131,31 @@ class Translations$sendTab$sendModes$en {
   String get link => 'Share via link';
 }
 
+// Path: myDevicesTab.status
+class Translations$myDevicesTab$status$en {
+  Translations$myDevicesTab$status$en.internal(this._root);
+
+  final Translations _root; // ignore: unused_field
+
+  // Translations
+
+  /// en: 'Waiting...'
+  String get waiting => 'Waiting...';
+
+  /// en: 'Declined'
+  String get declined => 'Declined';
+
+  /// en: 'Cancelled'
+  String get cancelled => 'Cancelled';
+
+  /// en: '(one) {Finished, {n} file failed} (other) {Finished, {n} files failed}'
+  String finishedWithErrors({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(
+    n,
+    one: 'Finished, ${n} file failed',
+    other: 'Finished, ${n} files failed',
+  );
+}
+
 // Path: settingsTab.general
 class Translations$settingsTab$general$en {
   Translations$settingsTab$general$en.internal(this._root);
@@ -1098,8 +1207,8 @@ class Translations$settingsTab$general$en {
   /// en: 'Autostart: Start hidden'
   String get launchMinimized => 'Autostart: Start hidden';
 
-  /// en: 'Show LocalSend in context menu'
-  String get showInContextMenu => 'Show LocalSend in context menu';
+  /// en: 'Show GlobalSend in context menu'
+  String get showInContextMenu => 'Show GlobalSend in context menu';
 
   /// en: 'Software rendering'
   String get softwareRendering => 'Software rendering';
@@ -1237,8 +1346,8 @@ class Translations$settingsTab$other$en {
   /// en: 'Other'
   String get title => 'Other';
 
-  /// en: 'Support LocalSend'
-  String get support => 'Support LocalSend';
+  /// en: 'Support GlobalSend'
+  String get support => 'Support GlobalSend';
 
   /// en: 'Donate'
   String get donate => 'Donate';
@@ -1697,9 +1806,9 @@ class Translations$dialogs$localNetworkUnauthorized$en {
   /// en: 'No permission'
   String get title => _root.dialogs.noPermission.title;
 
-  /// en: 'LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
+  /// en: 'GlobalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.'
   String get description =>
-      'LocalSend can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
+      'GlobalSend can\'t find other devices without having the permission to scan the local network. Please grant this permission in the settings.';
 
   /// en: 'Settings'
   String get gotoSettings => 'Settings';
@@ -1864,8 +1973,8 @@ class Translations$dialogs$sendModeHelp$en {
   /// en: 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.'
   String get multiple => 'Sends files to multiple recipients. Selection will not be cleared after finished files transfer.';
 
-  /// en: 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.'
-  String get link => 'Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser.';
+  /// en: 'Recipients who do not have GlobalSend installed can download the selected files by opening the link in their browser.'
+  String get link => 'Recipients who do not have GlobalSend installed can download the selected files by opening the link in their browser.';
 }
 
 // Path: dialogs.zoom

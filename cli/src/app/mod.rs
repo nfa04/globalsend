@@ -2,6 +2,8 @@ mod devices;
 mod discovery;
 mod headless;
 mod keys;
+mod my_devices;
+mod pair;
 mod receive;
 mod sending;
 mod status;
@@ -13,7 +15,7 @@ use crate::picker::Picker;
 use crate::slots::Slots;
 use crate::storage;
 use crate::ui::{Category, Ui};
-use crate::{Args, Command};
+use crate::{Args, Command, Toggle};
 use crossterm::event::{Event, KeyEvent, KeyEventKind};
 use keys::{Intent, KeyDecoder};
 use localsend::discovery::{
@@ -25,6 +27,7 @@ use localsend::http::server::web::{WebConfig, WebDownloadEvent};
 use localsend::http::server::{ServerConfigV2, ServerHandle, start_with_port};
 use localsend::model::discovery::ProtocolType;
 use localsend::multicast::{DEFAULT_MULTICAST_GROUP, DEFAULT_MULTICAST_GROUP_V6, DEFAULT_PORT};
+use localsend::my_devices::node::NodeEvent;
 use localsend::util::interface::{InterfaceFilter, local_interface_addresses};
 use receive::{Answer, PendingReceive, ReceiveSession};
 use sending::{Payload, SendState};
@@ -80,11 +83,28 @@ pub enum AppEvent {
     /// The staged startup discovery finished.
     DiscoveryFinished,
 
+    /// An event of the coupled devices.
+    MyDevices(NodeEvent),
+
     /// A log line produced by a background task.
     Log { category: Category, text: String },
 }
 
 pub async fn run(args: Args) -> anyhow::Result<()> {
+    match &args.command {
+        Some(Command::Pair { code, server }) => {
+            let storage = storage::Repository::load(&args)?;
+            return pair::pair(storage, code.clone(), server.clone()).await;
+        }
+        Some(Command::Unpair { name }) => {
+            return pair::unpair(storage::Repository::load(&args)?, name);
+        }
+        Some(Command::AutoAccept { name, state }) => {
+            let storage = storage::Repository::load(&args)?;
+            return pair::auto_accept(storage, name, matches!(state, Toggle::On));
+        }
+        Some(Command::Send { .. }) | None => {}
+    }
     let (payload, target) = match &args.command {
         Some(Command::Send { to, text, paths }) => {
             let payload = match text {
@@ -96,7 +116,7 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
                 to.as_deref().map(TargetSelector::parse).transpose()?,
             )
         }
-        None => (Payload::Files(Vec::new()), None),
+        _ => (Payload::Files(Vec::new()), None),
     };
     if let Payload::Files(paths) = &payload {
         for path in paths {
@@ -108,6 +128,12 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
         }
     }
     let storage = storage::Repository::load(&args)?;
+    // A name of one of the coupled devices goes over WebRTC, not the LAN.
+    if let Some(TargetSelector::Alias(name)) = &target
+        && let Some(device) = storage.my_devices.find(name)?.cloned()
+    {
+        return my_devices::send(storage, device, payload).await;
+    }
     match (target, payload) {
         (Some(target), payload) => headless::run(storage, target, payload).await,
         (None, Payload::Files(preselected)) => run_interactive(storage, preselected).await,
@@ -292,6 +318,9 @@ struct App {
     send: Option<SendState>,
     overlay: Overlay,
 
+    /// The coupled devices; `None` when there are none.
+    coupled: Option<my_devices::Coupled>,
+
     /// Paths given to the `send` command without `--to`: sending uses these
     /// instead of the picker, and the one transfer is the whole program.
     preselected: Vec<PathBuf>,
@@ -365,15 +394,18 @@ async fn run_interactive(
         uploads: TaskTracker::new(),
         send: None,
         overlay: Overlay::None,
+        coupled: None,
         preselected,
         exit_error: None,
         events_tx: events_tx.clone(),
     };
 
     match app.preselected.is_empty() {
-        true => app
-            .ui
-            .log_plain(&crate::banner::render(&app.storage, &app.server)),
+        true => {
+            app.ui
+                .log_plain(&crate::banner::render(&app.storage, &app.server));
+            app.coupled = my_devices::start(&mut app.ui, &app.storage, events_tx.clone());
+        }
         false => app.open_device_list(),
     }
 
@@ -463,6 +495,7 @@ impl App {
             }
             // Only the headless mode acts on the end of the startup discovery.
             AppEvent::DiscoveryFinished => {}
+            AppEvent::MyDevices(event) => self.handle_my_devices_event(event),
             AppEvent::Log { category, text } => self.ui.log(category, &text),
         }
         false
@@ -529,6 +562,9 @@ impl App {
         }
         if self.receive.is_some() {
             self.cancel_receive();
+            cancelled = true;
+        }
+        if self.cancel_coupled() {
             cancelled = true;
         }
         !cancelled

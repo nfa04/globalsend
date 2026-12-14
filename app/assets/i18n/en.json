@@ -1,5 +1,5 @@
 {
-  "appName": "LocalSend",
+  "appName": "GlobalSend",
   "general": {
     "accept": "Accept",
     "accepted": "Accepted",
@@ -84,6 +84,42 @@
     "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
     "placeItems": "Place items to share."
   },
+  "myDevicesTab": {
+    "title": "My devices",
+    "addDevice": "Add device",
+    "enterCode": "Enter code",
+    "scanCode": "Scan code",
+    "codeHint": "Code of the other device",
+    "showCodeHint": "On your other device, choose \"Enter code\" and scan or paste this code. It works once and expires after 10 minutes. Only share it with your own devices.",
+    "confirmAdd": "Add \"{name}\" to your devices? It will be able to send you files.",
+    "waitingForConfirmation": "Confirm on the other device...",
+    "otherServer": "This code belongs to another server ({server}). Change the server in the connection settings first.",
+    "connectionSettings": "Connection settings",
+    "server": "Server",
+    "turn": "TURN relay (optional)",
+    "turnUsername": "TURN username",
+    "turnPassword": "TURN password",
+    "noServer": "Set a server in the connection settings, or enter the code of another device.",
+    "connecting": "Connecting...",
+    "empty": "No devices yet. Add one to send files to it from any network.",
+    "tapToPick": "Tap an online device to pick and send files.",
+    "tapToSend": {
+      "one": "Tap an online device to send {n} file.",
+      "other": "Tap an online device to send {n} files."
+    },
+    "deviceOffline": "{name} is offline.",
+    "autoAccept": "Accept files automatically",
+    "incoming": "{name} wants to send you files",
+    "status": {
+      "waiting": "Waiting...",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "finishedWithErrors": {
+        "one": "Finished, {n} file failed",
+        "other": "Finished, {n} files failed"
+      }
+    }
+  },
   "settingsTab": {
     "title": "Settings",
     "general": {
@@ -111,7 +147,7 @@
       "minimizeToTray": "Minimize to the System Tray/Menu Bar when closing",
       "launchAtStartup": "Autostart after login",
       "launchMinimized": "Autostart: Start hidden",
-      "showInContextMenu": "Show LocalSend in context menu",
+      "showInContextMenu": "Show GlobalSend in context menu",
       "softwareRendering": "Software rendering",
       "softwareRenderingDescription": "Use if the window stays blank, glitches or closes on start. Takes effect after a restart.",
       "animations": "Animations"
@@ -156,7 +192,7 @@
     },
     "other": {
       "title": "Other",
-      "support": "Support LocalSend",
+      "support": "Support GlobalSend",
       "donate": "Donate",
       "privacyPolicy": "Privacy Policy",
       "termsOfUse": "Terms of Use"
@@ -184,7 +220,7 @@
   },
   "networkInterfacesPage": {
     "title": "Network Interfaces",
-    "info": "By default, LocalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
+    "info": "By default, GlobalSend uses all available network interfaces. You can exclude unwanted networks here. You need to restart the server to apply the changes.",
     "preview": "Preview",
     "whitelist": "Whitelist",
     "blacklist": "Blacklist"
@@ -256,7 +292,7 @@
   "receiveOptionsPage": {
     "title": "Options",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(LocalSend folder)",
+    "appDirectory": "(GlobalSend folder)",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Turned off automatically because there are folders."
   },
@@ -308,16 +344,16 @@
     "autoAccept": "Automatically accept requests",
     "requirePin": "Require PIN",
     "pinHint": "The PIN is \"{pin}\"",
-    "encryptionHint": "LocalSend uses a self-signed certificate. You need to accept it in your browser.",
+    "encryptionHint": "GlobalSend uses a self-signed certificate. You need to accept it in your browser.",
     "pendingRequests": "Pending requests: {n}"
   },
   "webReceivePage": {
     "title": "Receive via link"
   },
   "aboutPage": {
-    "title": "About LocalSend",
+    "title": "About GlobalSend",
     "description": [
-      "LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
+      "GlobalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
       "This app is available on Android, iOS, macOS, Windows and Linux. You can find all download options on the official homepage."
     ],
     "author": "Author",
@@ -327,7 +363,7 @@
   },
   "donationPage": {
     "title": "Donate",
-    "info": "LocalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.",
+    "info": "GlobalSend is free, open-source and without any ads. If you like the app, you can support the development with a donation.",
     "donate": "Donate {amount}",
     "thanks": "Thank you very much!",
     "restore": "Restore purchase"
@@ -486,7 +522,7 @@
     },
     "localNetworkUnauthorized": {
       "title": "@:dialogs.noPermission.title",
-      "description": "LocalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
+      "description": "GlobalSend can't find other devices without having the permission to scan the local network. Please grant this permission in the settings.",
       "gotoSettings": "Settings"
     },
     "messageInput": {
@@ -533,7 +569,7 @@
       "title": "Send modes",
       "single": "Sends files to one recipient. Selection will be cleared after finished files transfer.",
       "multiple": "Sends files to multiple recipients. Selection will not be cleared after finished files transfer.",
-      "link": "Recipients who do not have LocalSend installed can download the selected files by opening the link in their browser."
+      "link": "Recipients who do not have GlobalSend installed can download the selected files by opening the link in their browser."
     },
     "zoom": {
       "title": "URL"
@@ -546,7 +582,7 @@
   "tray": {
     "@info": "Apple Guidelines are very strict about the \"close\" wording.",
     "open": "@:general.open",
-    "close": "Quit LocalSend",
+    "close": "Quit GlobalSend",
     "closeWindows": "Exit"
   },
   "web": {

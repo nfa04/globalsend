@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/gen/strings.g.dart';
+import 'package:localsend_app/model/persistence/my_device.dart';
+import 'package:localsend_app/pages/tabs/send_tab.dart';
+import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
+import 'package:localsend_app/provider/my_devices/my_devices_state.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/util/ui/snackbar.dart';
+import 'package:localsend_app/widget/custom_progress_bar.dart';
+import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
+import 'package:localsend_app/widget/dialogs/my_devices_config_dialog.dart';
+import 'package:localsend_app/widget/dialogs/my_devices_edit_dialog.dart';
+import 'package:localsend_app/widget/dialogs/my_devices_invite_dialog.dart';
+import 'package:localsend_app/widget/dialogs/my_devices_join_dialog.dart';
+import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_isolates/util/file_size_helper.dart';
+import 'package:refena_flutter/refena_flutter.dart';
+
+class MyDevicesTab extends StatelessWidget {
+  const MyDevicesTab();
+
+  Future<void> _sendTo(BuildContext context, MyDevice device) async {
+    final ref = context.ref;
+    if (ref.read(selectedSendingFilesProvider).isEmpty) {
+      await AddFileDialog.open(context: context, options: pickerOptions);
+    }
+
+    final files = ref.read(selectedSendingFilesProvider);
+    if (files.isNotEmpty) {
+      await ref.notifier(myDevicesProvider).send(device, files);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch(myDevicesProvider);
+    final selectedCount = context.watch(selectedSendingFilesProvider.select((files) => files.length));
+    final theme = Theme.of(context);
+
+    return ResponsiveListView(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 40),
+      children: [
+        Text(t.myDevicesTab.title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+        const SizedBox(height: 10),
+        Text(
+          switch (state) {
+            _ when state.config.server.isEmpty => t.myDevicesTab.noServer,
+            _ when state.serverConnected => t.general.online,
+            _ => state.serverError ?? t.myDevicesTab.connecting,
+          },
+          textAlign: TextAlign.center,
+          style: TextStyle(color: state.serverError != null ? theme.colorScheme.warning : theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            FilledButton.icon(
+              onPressed: state.config.server.isEmpty
+                  ? null
+                  : () async => showDialog(context: context, barrierDismissible: false, builder: (_) => const MyDevicesInviteDialog()),
+              icon: const Icon(Icons.qr_code),
+              label: Text(t.myDevicesTab.addDevice),
+            ),
+            OutlinedButton.icon(
+              onPressed: () async => showDialog(context: context, barrierDismissible: false, builder: (_) => const MyDevicesJoinDialog()),
+              icon: const Icon(Icons.keyboard),
+              label: Text(t.myDevicesTab.enterCode),
+            ),
+            IconButton(
+              tooltip: t.myDevicesTab.connectionSettings,
+              onPressed: () async => showDialog(context: context, builder: (_) => const MyDevicesConfigDialog()),
+              icon: const Icon(Icons.tune),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        if (state.devices.isEmpty)
+          Text(t.myDevicesTab.empty, textAlign: TextAlign.center)
+        else
+          Text(
+            selectedCount == 0 ? t.myDevicesTab.tapToPick : t.myDevicesTab.tapToSend(n: selectedCount),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        const SizedBox(height: 10),
+        for (final device in state.devices)
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.devices, color: state.online.contains(device.id) ? theme.colorScheme.primary : theme.disabledColor),
+              title: Text(device.name),
+              subtitle: Text(state.online.contains(device.id) ? t.general.online : t.general.offline),
+              onTap: state.online.contains(device.id)
+                  ? () async => _sendTo(context, device)
+                  : () => context.showSnackBar(t.myDevicesTab.deviceOffline(name: device.name)),
+              trailing: IconButton(
+                tooltip: t.general.edit,
+                onPressed: () async => showDialog(
+                  context: context,
+                  builder: (_) => MyDevicesEditDialog(device: device),
+                ),
+                icon: const Icon(Icons.more_vert),
+              ),
+            ),
+          ),
+        if (state.transfers.isNotEmpty) const SizedBox(height: 20),
+        for (final transfer in state.transfers) _TransferCard(transfer: transfer),
+      ],
+    );
+  }
+}
+
+class _TransferCard extends StatelessWidget {
+  final DeviceTransfer transfer;
+
+  const _TransferCard({required this.transfer});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final total = transfer.totalBytes;
+    final failed = transfer.failedCount;
+    final status = switch (transfer.status) {
+      DeviceTransferStatus.waiting => t.myDevicesTab.status.waiting,
+      DeviceTransferStatus.transferring => '${transfer.transferredBytes.asReadableFileSize} / ${total.asReadableFileSize}',
+      DeviceTransferStatus.finished => failed == 0 ? t.general.finished : t.myDevicesTab.status.finishedWithErrors(n: failed),
+      DeviceTransferStatus.declined => t.myDevicesTab.status.declined,
+      DeviceTransferStatus.cancelled => t.myDevicesTab.status.cancelled,
+      DeviceTransferStatus.failed => transfer.error ?? t.general.error,
+    };
+    final names = transfer.files.values.map((f) => f.file.fileName).join(', ');
+
+    return Card(
+      child: ListTile(
+        leading: Icon(transfer.incoming ? Icons.download : Icons.upload),
+        title: Text(transfer.peerName),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(names, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (transfer.status == DeviceTransferStatus.transferring)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: CustomProgressBar(progress: total == 0 ? 0 : transfer.transferredBytes / total),
+              ),
+            Text(
+              status,
+              style: TextStyle(color: transfer.status == DeviceTransferStatus.failed || failed > 0 ? theme.colorScheme.warning : null),
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          tooltip: transfer.status.isActive ? t.general.cancel : t.general.close,
+          onPressed: () async {
+            final service = context.ref.notifier(myDevicesProvider);
+            if (transfer.status.isActive) {
+              await service.cancel(transfer.sessionId);
+            } else {
+              service.dismiss(transfer.sessionId);
+            }
+          },
+          icon: Icon(transfer.status.isActive ? Icons.cancel : Icons.close),
+        ),
+      ),
+    );
+  }
+}

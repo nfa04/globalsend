@@ -51,6 +51,9 @@ impl App {
                 speed,
             ));
         }
+        for (name, done, total, speed) in self.coupled_transfers() {
+            transfers.push((Category::Receive, name, done, total, speed));
+        }
         if transfers.is_empty() {
             self.ui.set_status(None);
             return;

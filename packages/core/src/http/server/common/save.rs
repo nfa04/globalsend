@@ -281,7 +281,7 @@ fn spawn_file_writer(
 /// The sender-provided `timestamps` are applied to the completely written
 /// file. This happens on the still-open handle: an Android file descriptor has
 /// no path to address the file by afterwards.
-async fn write_file_from_receiver(
+pub(crate) async fn write_file_from_receiver(
     open: impl Future<Output = Result<tokio::fs::File, String>>,
     expected_size: u64,
     rx: &mut mpsc::Receiver<Bytes>,

@@ -92,7 +92,7 @@ fn strip_trailing_line_break(text: &mut Vec<u8>) {
 /// is too long becomes a `.txt` file instead.
 ///
 /// `text` is UTF-8, as checked by [`read_text`].
-fn text_transfer(ui: &mut Ui, text: Bytes) -> Transfer {
+pub(super) fn text_transfer(ui: &mut Ui, text: Bytes) -> Transfer {
     let id = Uuid::new_v4().to_string();
     let size = text.len() as u64;
     let preview = match text.len() <= MAX_MESSAGE_BYTES {

@@ -486,6 +486,7 @@ impl App {
 
     pub(super) fn answer_pending(&mut self, answer: Answer) {
         let Some(pending) = self.pending.take() else {
+            self.answer_coupled(!matches!(answer, Answer::Decline));
             return;
         };
         match answer {

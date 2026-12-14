@@ -21,7 +21,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
-static MAX_CONNECTIONS: LazyLock<usize> = LazyLock::new(|| {
+pub(crate) static MAX_CONNECTIONS: LazyLock<usize> = LazyLock::new(|| {
     std::env::var("MAX_CONNECTIONS_PER_IP")
         .unwrap_or_else(|_| "10".to_string())
         .parse::<usize>()
@@ -350,7 +350,7 @@ async fn send_to_peer_with_lock(
     }
 }
 
-async fn protect_ddos_request_count(
+pub(crate) async fn protect_ddos_request_count(
     request_count_map: &IpRequestCountMap,
     ip_group: &str,
 ) -> Result<(), AppError> {

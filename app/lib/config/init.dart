@@ -11,12 +11,12 @@ import 'package:localsend_app/gen/assets.gen.dart';
 import 'package:localsend_app/pages/home_page.dart';
 import 'package:localsend_app/pages/home_page_controller.dart';
 import 'package:localsend_app/pages/whats_new_page.dart';
+import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
 import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/app_arguments_provider.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
-import 'package:localsend_app/provider/network/webrtc/signaling_provider.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 // [FOSS_REMOVE_START]
 import 'package:localsend_app/provider/purchase_provider.dart';
@@ -243,10 +243,8 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
     _logger.warning('Starting discovery listener failed', e);
   }
 
-  // ignore: dead_code
-  if (webRTCEnabled) {
-    ref.redux(signalingProvider).dispatch(SetupSignalingConnection());
-  }
+  // ignore: unawaited_futures
+  ref.notifier(myDevicesProvider).start();
 
   if (appStart) {
     if (defaultTargetPlatform == TargetPlatform.macOS) {

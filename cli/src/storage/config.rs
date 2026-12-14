@@ -4,6 +4,7 @@
 
 use crate::Args;
 use anyhow::Context;
+use localsend::my_devices::IceServer;
 use serde::Deserialize;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,11 @@ pub struct Config {
     pub alias: Option<String>,
     pub port: Option<u16>,
     pub destination: Option<PathBuf>,
+    pub server: Option<String>,
+    pub stun_server: Option<String>,
+    pub turn_server: Option<String>,
+    pub turn_username: Option<String>,
+    pub turn_password: Option<String>,
 }
 
 const CONFIG_TEMPLATE: &str = "\
@@ -28,16 +34,31 @@ const CONFIG_TEMPLATE: &str = "\
 
 # Directory where received files are saved (default: the system Downloads folder).
 #destination = \"~/Downloads\"
+
+# \"My devices\": rendezvous server through which coupled devices find each
+# other (default: the one of the last pairing).
+#server = \"wss://example.com\"
+
+# STUN server (\"\" for none) and optional TURN relay for coupled devices.
+#stun_server = \"stun:stun.localsend.org:3478\"
+#turn_server = \"turn:example.com:3478\"
+#turn_username = \"user\"
+#turn_password = \"secret\"
 ";
 
 /// Default port of the HTTP server.
 const DEFAULT_PORT: u16 = 53317;
+
+/// Default STUN server, the same as the app's.
+const DEFAULT_STUN_SERVER: &str = "stun:stun.localsend.org:3478";
 
 /// The settings actually used by the app.
 pub struct ResolvedConfig {
     pub alias: String,
     pub port: u16,
     pub destination: PathBuf,
+    pub server: Option<String>,
+    pub ice_servers: Vec<IceServer>,
 }
 
 /// Reads `config.toml` and resolves every setting, in order of precedence:
@@ -46,7 +67,10 @@ pub struct ResolvedConfig {
 /// The environment variables are read by clap.
 pub fn load_with_fallback(dir: &Path, args: &Args) -> anyhow::Result<ResolvedConfig> {
     let config = load(dir)?;
+    let ice_servers = ice_servers(&config);
     Ok(ResolvedConfig {
+        server: config.server.filter(|server| !server.is_empty()),
+        ice_servers,
         alias: args
             .alias
             .clone()
@@ -58,6 +82,26 @@ pub fn load_with_fallback(dir: &Path, args: &Args) -> anyhow::Result<ResolvedCon
             None => dirs::download_dir().unwrap_or_else(|| PathBuf::from(".")),
         },
     })
+}
+
+fn ice_servers(config: &Config) -> Vec<IceServer> {
+    let stun = config.stun_server.as_deref().unwrap_or(DEFAULT_STUN_SERVER);
+    let mut servers = Vec::new();
+    if !stun.is_empty() {
+        servers.push(IceServer {
+            urls: vec![stun.to_string()],
+            username: String::new(),
+            credential: String::new(),
+        });
+    }
+    if let Some(turn) = config.turn_server.as_ref().filter(|turn| !turn.is_empty()) {
+        servers.push(IceServer {
+            urls: vec![turn.clone()],
+            username: config.turn_username.clone().unwrap_or_default(),
+            credential: config.turn_password.clone().unwrap_or_default(),
+        });
+    }
+    servers
 }
 
 /// Reads `config.toml`, writing a commented template when it is missing.

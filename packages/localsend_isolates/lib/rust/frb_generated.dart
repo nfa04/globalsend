@@ -15,12 +15,11 @@ import 'package:localsend_isolates/rust/api/http.dart';
 import 'package:localsend_isolates/rust/api/logging.dart';
 import 'package:localsend_isolates/rust/api/metadata.dart';
 import 'package:localsend_isolates/rust/api/model.dart';
+import 'package:localsend_isolates/rust/api/my_devices.dart';
 import 'package:localsend_isolates/rust/api/server.dart';
 import 'package:localsend_isolates/rust/api/stream.dart';
-import 'package:localsend_isolates/rust/api/webrtc.dart';
 import 'package:localsend_isolates/rust/frb_generated.dart';
 import 'package:localsend_isolates/rust/frb_generated.io.dart' if (dart.library.js_interop) 'frb_generated.web.dart';
-import 'package:uuid/uuid.dart';
 
 /// Main entrypoint of the Rust API
 class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
@@ -76,7 +75,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => 1374796560;
+  int get rustContentHash => -906803801;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'rust_lib_localsend_app',
@@ -90,27 +89,6 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiStreamDart2RustStreamSinkAdd({required Dart2RustStreamSink that, required List<int> data});
 
   void crateApiStreamDart2RustStreamSinkClose({required Dart2RustStreamSink that});
-
-  Future<RtcReceiveController> crateApiWebrtcLsSignalingConnectionAcceptOffer({
-    required LsSignalingConnection that,
-    required List<String> stunServers,
-    required WsServerSdpMessage offer,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-  });
-
-  Future<RtcSendController> crateApiWebrtcLsSignalingConnectionSendOffer({
-    required LsSignalingConnection that,
-    required List<String> stunServers,
-    required UuidValue target,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-    required List<FileDto> files,
-  });
-
-  Future<void> crateApiWebrtcLsSignalingConnectionUpdateInfo({required LsSignalingConnection that, required ClientInfoWithoutId info});
 
   void crateApiCancelRsCancellationTokenCancel({required RsCancellationToken that});
 
@@ -225,44 +203,53 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiServerRsHttpServerStop({required RsHttpServer that});
 
-  Future<String> crateApiWebrtcRtcFileReceiverGetFileId({required RtcFileReceiver that});
+  String crateApiMyDevicesRsInviteCode({required RsInvite that});
 
-  Stream<Uint8List> crateApiWebrtcRtcFileReceiverReceive({required RtcFileReceiver that});
+  Future<RsJoinRequest> crateApiMyDevicesRsInviteWait({required RsInvite that, required RsCancellationToken cancelToken});
 
-  Future<void> crateApiWebrtcRtcFileSenderSend({required RtcFileSender that, required List<int> data});
+  Future<RsPeer> crateApiMyDevicesRsJoinRequestAccept({required RsJoinRequest that});
 
-  Future<void> crateApiWebrtcRtcReceiveControllerDecline({required RtcReceiveController that});
+  Future<void> crateApiMyDevicesRsJoinRequestDecline({required RsJoinRequest that});
 
-  Stream<RTCFileError> crateApiWebrtcRtcReceiveControllerListenError({required RtcReceiveController that});
+  String crateApiMyDevicesRsJoinRequestId({required RsJoinRequest that});
 
-  Future<List<FileDto>> crateApiWebrtcRtcReceiveControllerListenFiles({required RtcReceiveController that});
+  String crateApiMyDevicesRsJoinRequestName({required RsJoinRequest that});
 
-  Stream<RtcFileReceiver> crateApiWebrtcRtcReceiveControllerListenReceiving({required RtcReceiveController that});
+  Future<void> crateApiMyDevicesRsMyDevicesCancel({required RsMyDevices that, required String sessionId});
 
-  Stream<RTCStatus> crateApiWebrtcRtcReceiveControllerListenStatus({required RtcReceiveController that});
+  Stream<RsMyDevicesEvent> crateApiMyDevicesRsMyDevicesListen({required RsMyDevices that});
 
-  Future<void> crateApiWebrtcRtcReceiveControllerSendFileStatus({required RtcReceiveController that, required RTCSendFileResponse status});
-
-  Future<void> crateApiWebrtcRtcReceiveControllerSendPin({required RtcReceiveController that, required String pin});
-
-  Future<void> crateApiWebrtcRtcReceiveControllerSendSelection({required RtcReceiveController that, required Set<String> selection});
-
-  Stream<RTCFileError> crateApiWebrtcRtcSendControllerListenError({required RtcSendController that});
-
-  Future<Set<String>> crateApiWebrtcRtcSendControllerListenSelectedFiles({required RtcSendController that});
-
-  Stream<RTCStatus> crateApiWebrtcRtcSendControllerListenStatus({required RtcSendController that});
-
-  Future<RtcFileSender> crateApiWebrtcRtcSendControllerSendFile({required RtcSendController that, required String fileId});
-
-  Future<void> crateApiWebrtcRtcSendControllerSendPin({required RtcSendController that, required String pin});
-
-  Stream<WsServerMessage> crateApiWebrtcConnect({
-    required String uri,
-    required ProposingClientInfo info,
-    required String privateKey,
-    required FutureOr<void> Function(LsSignalingConnection) onConnection,
+  Future<void> crateApiMyDevicesRsMyDevicesRespondFileIncoming({
+    required RsMyDevices that,
+    required String sessionId,
+    required String fileId,
+    String? path,
+    int? fileDescriptor,
+    String? error,
   });
+
+  Future<void> crateApiMyDevicesRsMyDevicesRespondFileRequested({
+    required RsMyDevices that,
+    required String sessionId,
+    required String fileId,
+    String? path,
+    int? fileDescriptor,
+    Uint8List? bytes,
+    String? error,
+  });
+
+  Future<void> crateApiMyDevicesRsMyDevicesRespondIncoming({required RsMyDevices that, required String sessionId, List<String>? accepted});
+
+  Future<void> crateApiMyDevicesRsMyDevicesSend({
+    required RsMyDevices that,
+    required String sessionId,
+    required String peerId,
+    required List<FileDto> files,
+  });
+
+  Future<void> crateApiMyDevicesRsMyDevicesSetPeers({required RsMyDevices that, required List<RsPeer> peers});
+
+  Future<void> crateApiMyDevicesRsMyDevicesShutdown({required RsMyDevices that});
 
   RsCancellationToken crateApiCancelCreateCancellationToken();
 
@@ -273,6 +260,8 @@ abstract class RustLibApi extends BaseApi {
     String? expectedFingerprint,
     int? timeoutMs,
   });
+
+  Future<RsInvite> crateApiMyDevicesCreateMyDevicesInvite({required String server, required String id, required String name});
 
   Future<(Dart2RustStreamSink, Dart2RustStreamReceiver)> crateApiStreamCreateStream();
 
@@ -285,6 +274,15 @@ abstract class RustLibApi extends BaseApi {
   Stream<RsHashFileEvent> crateApiCryptoHashFile({String? path, int? fileDescriptor, Uint8List? bytes, required RsCancellationToken cancelToken});
 
   bool crateApiFilenameIsValidFileName({required String name});
+
+  Future<RsPeer> crateApiMyDevicesJoinMyDevice({
+    required String code,
+    required String id,
+    required String name,
+    required RsCancellationToken cancelToken,
+  });
+
+  String crateApiMyDevicesMyDevicesServerOf({required String code});
 
   Future<FileMetadata?> crateApiMetadataReadFileMetadata({required String path});
 
@@ -305,6 +303,13 @@ abstract class RustLibApi extends BaseApi {
     required String certPem,
     required String privateKeyPem,
     required BigInt timeoutMs,
+  });
+
+  Future<RsMyDevices> crateApiMyDevicesStartMyDevices({
+    required String server,
+    required String id,
+    required List<RsIceServer> iceServers,
+    required List<RsPeer> peers,
   });
 
   Future<RsHttpServer> crateApiServerStartServer({
@@ -335,36 +340,6 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_Dart2RustStreamSinkPtr;
 
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_LsSignalingConnection;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_LsSignalingConnection;
-
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_LsSignalingConnectionPtr;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcFileReceiver;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcFileReceiver;
-
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RtcFileReceiverPtr;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcFileSender;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcFileSender;
-
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RtcFileSenderPtr;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcReceiveController;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcReceiveController;
-
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RtcReceiveControllerPtr;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcSendController;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcSendController;
-
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RtcSendControllerPtr;
-
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsCancellationToken;
 
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsCancellationToken;
@@ -388,6 +363,24 @@ abstract class RustLibApi extends BaseApi {
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsHttpServer;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsHttpServerPtr;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsInvite;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsInvite;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsInvitePtr;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsJoinRequest;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsJoinRequest;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsJoinRequestPtr;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsMyDevices;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsMyDevices;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RsMyDevicesPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -450,115 +443,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<RtcReceiveController> crateApiWebrtcLsSignalingConnectionAcceptOffer({
-    required LsSignalingConnection that,
-    required List<String> stunServers,
-    required WsServerSdpMessage offer,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(that, serializer);
-          sse_encode_list_String(stunServers, serializer);
-          sse_encode_box_autoadd_ws_server_sdp_message(offer, serializer);
-          sse_encode_String(privateKey, serializer);
-          sse_encode_opt_box_autoadd_expecting_public_key(expectingPublicKey, serializer);
-          sse_encode_opt_box_autoadd_pin_config(pin, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcLsSignalingConnectionAcceptOfferConstMeta,
-        argValues: [that, stunServers, offer, privateKey, expectingPublicKey, pin],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcLsSignalingConnectionAcceptOfferConstMeta => const TaskConstMeta(
-    debugName: 'LsSignalingConnection_accept_offer',
-    argNames: ['that', 'stunServers', 'offer', 'privateKey', 'expectingPublicKey', 'pin'],
-  );
-
-  @override
-  Future<RtcSendController> crateApiWebrtcLsSignalingConnectionSendOffer({
-    required LsSignalingConnection that,
-    required List<String> stunServers,
-    required UuidValue target,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-    required List<FileDto> files,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(that, serializer);
-          sse_encode_list_String(stunServers, serializer);
-          sse_encode_Uuid(target, serializer);
-          sse_encode_String(privateKey, serializer);
-          sse_encode_opt_box_autoadd_expecting_public_key(expectingPublicKey, serializer);
-          sse_encode_opt_box_autoadd_pin_config(pin, serializer);
-          sse_encode_list_file_dto(files, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcLsSignalingConnectionSendOfferConstMeta,
-        argValues: [that, stunServers, target, privateKey, expectingPublicKey, pin, files],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcLsSignalingConnectionSendOfferConstMeta => const TaskConstMeta(
-    debugName: 'LsSignalingConnection_send_offer',
-    argNames: ['that', 'stunServers', 'target', 'privateKey', 'expectingPublicKey', 'pin', 'files'],
-  );
-
-  @override
-  Future<void> crateApiWebrtcLsSignalingConnectionUpdateInfo({required LsSignalingConnection that, required ClientInfoWithoutId info}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(that, serializer);
-          sse_encode_box_autoadd_client_info_without_id(info, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcLsSignalingConnectionUpdateInfoConstMeta,
-        argValues: [that, info],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcLsSignalingConnectionUpdateInfoConstMeta => const TaskConstMeta(
-    debugName: 'LsSignalingConnection_update_info',
-    argNames: ['that', 'info'],
-  );
-
-  @override
   void crateApiCancelRsCancellationTokenCancel({required RsCancellationToken that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(that, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -583,7 +474,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -609,7 +500,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
           sse_encode_String(fingerprint, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_rs_device_log,
@@ -646,7 +537,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_u_16(port, serializer);
           sse_encode_protocol_type(protocol, serializer);
           sse_encode_u_64(graceMs, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -674,7 +565,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
             sse_encode_StreamSink_rs_discovery_event_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -701,7 +592,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_String,
@@ -727,7 +618,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
           sse_encode_box_autoadd_rs_discovered_device(device, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -760,7 +651,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(fingerprint, serializer);
           sse_encode_box_autoadd_rs_device_channel(channel, serializer);
           sse_encode_opt_String(error, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -793,7 +684,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(interfaceIp, serializer);
           sse_encode_u_16(port, serializer);
           sse_encode_protocol_type(protocol, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -819,7 +710,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
           sse_encode_bool(answer, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -844,7 +735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -879,7 +770,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(ip, serializer);
           sse_encode_u_16(port, serializer);
           sse_encode_String(sessionId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -920,7 +811,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(publicKey, serializer);
           sse_encode_opt_String(pin, serializer);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_prepare_upload_result,
@@ -955,7 +846,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(ip, serializer);
           sse_encode_u_16(port, serializer);
           sse_encode_box_autoadd_register_dto(payload, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_result_with_public_key_register_response_dto,
@@ -1012,7 +903,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
             sse_encode_u_64(contentLength, serializer);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -1055,7 +946,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
           sse_encode_String(sessionId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1082,7 +973,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
           sse_encode_String(sessionId, serializer);
           sse_encode_String(fileId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1109,7 +1000,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
           sse_encode_String(sessionId, serializer);
           sse_encode_String(fileId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1137,7 +1028,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             final serializer = SseSerializer(generalizedFrbRustBinding);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
             sse_encode_StreamSink_rs_server_event_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -1174,7 +1065,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(fileId, serializer);
           sse_encode_opt_String(path, serializer);
           sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1214,7 +1105,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             sse_encode_opt_String(path, serializer);
             sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
             sse_encode_u_64(fileSize, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -1243,7 +1134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
           sse_encode_String(sessionId, serializer);
           sse_encode_bool(accept, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1269,7 +1160,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
           sse_encode_opt_list_String(acceptedFileIds, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1294,7 +1185,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1313,128 +1204,199 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<String> crateApiWebrtcRtcFileReceiverGetFileId({required RtcFileReceiver that}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  String crateApiMyDevicesRsInviteCode({required RsInvite that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(that, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiWebrtcRtcFileReceiverGetFileIdConstMeta,
+        constMeta: kCrateApiMyDevicesRsInviteCodeConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcFileReceiverGetFileIdConstMeta => const TaskConstMeta(
-    debugName: 'RtcFileReceiver_get_file_id',
+  TaskConstMeta get kCrateApiMyDevicesRsInviteCodeConstMeta => const TaskConstMeta(
+    debugName: 'RsInvite_code',
     argNames: ['that'],
   );
 
   @override
-  Stream<Uint8List> crateApiWebrtcRtcFileReceiverReceive({required RtcFileReceiver that}) {
-    final sink = RustStreamSink<Uint8List>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(that, serializer);
-            sse_encode_StreamSink_list_prim_u_8_strict_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: sse_decode_AnyhowException,
-          ),
-          constMeta: kCrateApiWebrtcRtcFileReceiverReceiveConstMeta,
-          argValues: [that, sink],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcFileReceiverReceiveConstMeta => const TaskConstMeta(
-    debugName: 'RtcFileReceiver_receive',
-    argNames: ['that', 'sink'],
-  );
-
-  @override
-  Future<void> crateApiWebrtcRtcFileSenderSend({required RtcFileSender that, required List<int> data}) {
+  Future<RsJoinRequest> crateApiMyDevicesRsInviteWait({required RsInvite that, required RsCancellationToken cancelToken}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(that, serializer);
-          sse_encode_list_prim_u_8_loose(data, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32, port: port_);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(that, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28, port: port_);
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
+          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiWebrtcRtcFileSenderSendConstMeta,
-        argValues: [that, data],
+        constMeta: kCrateApiMyDevicesRsInviteWaitConstMeta,
+        argValues: [that, cancelToken],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcFileSenderSendConstMeta => const TaskConstMeta(
-    debugName: 'RtcFileSender_send',
-    argNames: ['that', 'data'],
+  TaskConstMeta get kCrateApiMyDevicesRsInviteWaitConstMeta => const TaskConstMeta(
+    debugName: 'RsInvite_wait',
+    argNames: ['that', 'cancelToken'],
   );
 
   @override
-  Future<void> crateApiWebrtcRtcReceiveControllerDecline({required RtcReceiveController that}) {
+  Future<RsPeer> crateApiMyDevicesRsJoinRequestAccept({required RsJoinRequest that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_peer,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMyDevicesRsJoinRequestAcceptConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsJoinRequestAcceptConstMeta => const TaskConstMeta(
+    debugName: 'RsJoinRequest_accept',
+    argNames: ['that'],
+  );
+
+  @override
+  Future<void> crateApiMyDevicesRsJoinRequestDecline({required RsJoinRequest that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(that, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMyDevicesRsJoinRequestDeclineConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsJoinRequestDeclineConstMeta => const TaskConstMeta(
+    debugName: 'RsJoinRequest_decline',
+    argNames: ['that'],
+  );
+
+  @override
+  String crateApiMyDevicesRsJoinRequestId({required RsJoinRequest that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(that, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMyDevicesRsJoinRequestIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsJoinRequestIdConstMeta => const TaskConstMeta(
+    debugName: 'RsJoinRequest_id',
+    argNames: ['that'],
+  );
+
+  @override
+  String crateApiMyDevicesRsJoinRequestName({required RsJoinRequest that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(that, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMyDevicesRsJoinRequestNameConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsJoinRequestNameConstMeta => const TaskConstMeta(
+    debugName: 'RsJoinRequest_name',
+    argNames: ['that'],
+  );
+
+  @override
+  Future<void> crateApiMyDevicesRsMyDevicesCancel({required RsMyDevices that, required String sessionId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_String(sessionId, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: null,
         ),
-        constMeta: kCrateApiWebrtcRtcReceiveControllerDeclineConstMeta,
-        argValues: [that],
+        constMeta: kCrateApiMyDevicesRsMyDevicesCancelConstMeta,
+        argValues: [that, sessionId],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerDeclineConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_decline',
-    argNames: ['that'],
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesCancelConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_cancel',
+    argNames: ['that', 'sessionId'],
   );
 
   @override
-  Stream<RTCFileError> crateApiWebrtcRtcReceiveControllerListenError({required RtcReceiveController that}) {
-    final sink = RustStreamSink<RTCFileError>();
+  Stream<RsMyDevicesEvent> crateApiMyDevicesRsMyDevicesListen({required RsMyDevices that}) {
+    final sink = RustStreamSink<RsMyDevicesEvent>();
     unawaited(
       handler.executeNormal(
         NormalTask(
           callFfi: (port_) {
             final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-            sse_encode_StreamSink_rtc_file_error_Sse(sink, serializer);
+            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+            sse_encode_StreamSink_rs_my_devices_event_Sse(sink, serializer);
             pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
             decodeErrorData: null,
           ),
-          constMeta: kCrateApiWebrtcRtcReceiveControllerListenErrorConstMeta,
+          constMeta: kCrateApiMyDevicesRsMyDevicesListenConstMeta,
           argValues: [that, sink],
           apiImpl: this,
         ),
@@ -1443,350 +1405,196 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return sink.stream;
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerListenErrorConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_listen_error',
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesListenConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_listen',
     argNames: ['that', 'sink'],
   );
 
   @override
-  Future<List<FileDto>> crateApiWebrtcRtcReceiveControllerListenFiles({required RtcReceiveController that}) {
+  Future<void> crateApiMyDevicesRsMyDevicesRespondFileIncoming({
+    required RsMyDevices that,
+    required String sessionId,
+    required String fileId,
+    String? path,
+    int? fileDescriptor,
+    String? error,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_String(fileId, serializer);
+          sse_encode_opt_String(path, serializer);
+          sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
+          sse_encode_opt_String(error, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35, port: port_);
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_list_file_dto,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
         ),
-        constMeta: kCrateApiWebrtcRtcReceiveControllerListenFilesConstMeta,
-        argValues: [that],
+        constMeta: kCrateApiMyDevicesRsMyDevicesRespondFileIncomingConstMeta,
+        argValues: [that, sessionId, fileId, path, fileDescriptor, error],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerListenFilesConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_listen_files',
-    argNames: ['that'],
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesRespondFileIncomingConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_respond_file_incoming',
+    argNames: ['that', 'sessionId', 'fileId', 'path', 'fileDescriptor', 'error'],
   );
 
   @override
-  Stream<RtcFileReceiver> crateApiWebrtcRtcReceiveControllerListenReceiving({required RtcReceiveController that}) {
-    final sink = RustStreamSink<RtcFileReceiver>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-            sse_encode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: null,
-          ),
-          constMeta: kCrateApiWebrtcRtcReceiveControllerListenReceivingConstMeta,
-          argValues: [that, sink],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerListenReceivingConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_listen_receiving',
-    argNames: ['that', 'sink'],
-  );
-
-  @override
-  Stream<RTCStatus> crateApiWebrtcRtcReceiveControllerListenStatus({required RtcReceiveController that}) {
-    final sink = RustStreamSink<RTCStatus>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-            sse_encode_StreamSink_rtc_status_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: null,
-          ),
-          constMeta: kCrateApiWebrtcRtcReceiveControllerListenStatusConstMeta,
-          argValues: [that, sink],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerListenStatusConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_listen_status',
-    argNames: ['that', 'sink'],
-  );
-
-  @override
-  Future<void> crateApiWebrtcRtcReceiveControllerSendFileStatus({required RtcReceiveController that, required RTCSendFileResponse status}) {
+  Future<void> crateApiMyDevicesRsMyDevicesRespondFileRequested({
+    required RsMyDevices that,
+    required String sessionId,
+    required String fileId,
+    String? path,
+    int? fileDescriptor,
+    Uint8List? bytes,
+    String? error,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-          sse_encode_box_autoadd_rtc_send_file_response(status, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_String(fileId, serializer);
+          sse_encode_opt_String(path, serializer);
+          sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
+          sse_encode_opt_list_prim_u_8_strict(bytes, serializer);
+          sse_encode_opt_String(error, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMyDevicesRsMyDevicesRespondFileRequestedConstMeta,
+        argValues: [that, sessionId, fileId, path, fileDescriptor, bytes, error],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesRespondFileRequestedConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_respond_file_requested',
+    argNames: ['that', 'sessionId', 'fileId', 'path', 'fileDescriptor', 'bytes', 'error'],
+  );
+
+  @override
+  Future<void> crateApiMyDevicesRsMyDevicesRespondIncoming({required RsMyDevices that, required String sessionId, List<String>? accepted}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_opt_list_String(accepted, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMyDevicesRsMyDevicesRespondIncomingConstMeta,
+        argValues: [that, sessionId, accepted],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesRespondIncomingConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_respond_incoming',
+    argNames: ['that', 'sessionId', 'accepted'],
+  );
+
+  @override
+  Future<void> crateApiMyDevicesRsMyDevicesSend({
+    required RsMyDevices that,
+    required String sessionId,
+    required String peerId,
+    required List<FileDto> files,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_String(sessionId, serializer);
+          sse_encode_String(peerId, serializer);
+          sse_encode_list_file_dto(files, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiWebrtcRtcReceiveControllerSendFileStatusConstMeta,
-        argValues: [that, status],
+        constMeta: kCrateApiMyDevicesRsMyDevicesSendConstMeta,
+        argValues: [that, sessionId, peerId, files],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerSendFileStatusConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_send_file_status',
-    argNames: ['that', 'status'],
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesSendConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_send',
+    argNames: ['that', 'sessionId', 'peerId', 'files'],
   );
 
   @override
-  Future<void> crateApiWebrtcRtcReceiveControllerSendPin({required RtcReceiveController that, required String pin}) {
+  Future<void> crateApiMyDevicesRsMyDevicesSetPeers({required RsMyDevices that, required List<RsPeer> peers}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-          sse_encode_String(pin, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
+          sse_encode_list_rs_peer(peers, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: null,
         ),
-        constMeta: kCrateApiWebrtcRtcReceiveControllerSendPinConstMeta,
-        argValues: [that, pin],
+        constMeta: kCrateApiMyDevicesRsMyDevicesSetPeersConstMeta,
+        argValues: [that, peers],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerSendPinConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_send_pin',
-    argNames: ['that', 'pin'],
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesSetPeersConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_set_peers',
+    argNames: ['that', 'peers'],
   );
 
   @override
-  Future<void> crateApiWebrtcRtcReceiveControllerSendSelection({required RtcReceiveController that, required Set<String> selection}) {
+  Future<void> crateApiMyDevicesRsMyDevicesShutdown({required RsMyDevices that}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(that, serializer);
-          sse_encode_Set_String_None(selection, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(that, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: null,
         ),
-        constMeta: kCrateApiWebrtcRtcReceiveControllerSendSelectionConstMeta,
-        argValues: [that, selection],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcReceiveControllerSendSelectionConstMeta => const TaskConstMeta(
-    debugName: 'RtcReceiveController_send_selection',
-    argNames: ['that', 'selection'],
-  );
-
-  @override
-  Stream<RTCFileError> crateApiWebrtcRtcSendControllerListenError({required RtcSendController that}) {
-    final sink = RustStreamSink<RTCFileError>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(that, serializer);
-            sse_encode_StreamSink_rtc_file_error_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: null,
-          ),
-          constMeta: kCrateApiWebrtcRtcSendControllerListenErrorConstMeta,
-          argValues: [that, sink],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcSendControllerListenErrorConstMeta => const TaskConstMeta(
-    debugName: 'RtcSendController_listen_error',
-    argNames: ['that', 'sink'],
-  );
-
-  @override
-  Future<Set<String>> crateApiWebrtcRtcSendControllerListenSelectedFiles({required RtcSendController that}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(that, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_Set_String_None,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcRtcSendControllerListenSelectedFilesConstMeta,
+        constMeta: kCrateApiMyDevicesRsMyDevicesShutdownConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiWebrtcRtcSendControllerListenSelectedFilesConstMeta => const TaskConstMeta(
-    debugName: 'RtcSendController_listen_selected_files',
+  TaskConstMeta get kCrateApiMyDevicesRsMyDevicesShutdownConstMeta => const TaskConstMeta(
+    debugName: 'RsMyDevices_shutdown',
     argNames: ['that'],
-  );
-
-  @override
-  Stream<RTCStatus> crateApiWebrtcRtcSendControllerListenStatus({required RtcSendController that}) {
-    final sink = RustStreamSink<RTCStatus>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(that, serializer);
-            sse_encode_StreamSink_rtc_status_Sse(sink, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: null,
-          ),
-          constMeta: kCrateApiWebrtcRtcSendControllerListenStatusConstMeta,
-          argValues: [that, sink],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcSendControllerListenStatusConstMeta => const TaskConstMeta(
-    debugName: 'RtcSendController_listen_status',
-    argNames: ['that', 'sink'],
-  );
-
-  @override
-  Future<RtcFileSender> crateApiWebrtcRtcSendControllerSendFile({required RtcSendController that, required String fileId}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(that, serializer);
-          sse_encode_String(fileId, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcRtcSendControllerSendFileConstMeta,
-        argValues: [that, fileId],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcSendControllerSendFileConstMeta => const TaskConstMeta(
-    debugName: 'RtcSendController_send_file',
-    argNames: ['that', 'fileId'],
-  );
-
-  @override
-  Future<void> crateApiWebrtcRtcSendControllerSendPin({required RtcSendController that, required String pin}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(that, serializer);
-          sse_encode_String(pin, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45, port: port_);
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiWebrtcRtcSendControllerSendPinConstMeta,
-        argValues: [that, pin],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiWebrtcRtcSendControllerSendPinConstMeta => const TaskConstMeta(
-    debugName: 'RtcSendController_send_pin',
-    argNames: ['that', 'pin'],
-  );
-
-  @override
-  Stream<WsServerMessage> crateApiWebrtcConnect({
-    required String uri,
-    required ProposingClientInfo info,
-    required String privateKey,
-    required FutureOr<void> Function(LsSignalingConnection) onConnection,
-  }) {
-    final sink = RustStreamSink<WsServerMessage>();
-    unawaited(
-      handler.executeNormal(
-        NormalTask(
-          callFfi: (port_) {
-            final serializer = SseSerializer(generalizedFrbRustBinding);
-            sse_encode_StreamSink_ws_server_message_Sse(sink, serializer);
-            sse_encode_String(uri, serializer);
-            sse_encode_box_autoadd_proposing_client_info(info, serializer);
-            sse_encode_String(privateKey, serializer);
-            sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection_Output_unit_AnyhowException(
-              onConnection,
-              serializer,
-            );
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46, port: port_);
-          },
-          codec: SseCodec(
-            decodeSuccessData: sse_decode_unit,
-            decodeErrorData: null,
-          ),
-          constMeta: kCrateApiWebrtcConnectConstMeta,
-          argValues: [sink, uri, info, privateKey, onConnection],
-          apiImpl: this,
-        ),
-      ),
-    );
-    return sink.stream;
-  }
-
-  TaskConstMeta get kCrateApiWebrtcConnectConstMeta => const TaskConstMeta(
-    debugName: 'connect',
-    argNames: ['sink', 'uri', 'info', 'privateKey', 'onConnection'],
   );
 
   @override
@@ -1795,7 +1603,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 41)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken,
@@ -1830,7 +1638,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_ls_http_client_version(version, serializer);
           sse_encode_opt_String(expectedFingerprint, serializer);
           sse_encode_opt_box_autoadd_u_32(timeoutMs, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 42)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpClient,
@@ -1849,12 +1657,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<RsInvite> crateApiMyDevicesCreateMyDevicesInvite({required String server, required String id, required String name}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(server, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 43, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMyDevicesCreateMyDevicesInviteConstMeta,
+        argValues: [server, id, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesCreateMyDevicesInviteConstMeta => const TaskConstMeta(
+    debugName: 'create_my_devices_invite',
+    argNames: ['server', 'id', 'name'],
+  );
+
+  @override
   Future<(Dart2RustStreamSink, Dart2RustStreamReceiver)> crateApiStreamCreateStream() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -1879,7 +1714,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 45, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -1903,7 +1738,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 46, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_key_pair,
@@ -1927,7 +1762,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 47, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_security_context,
@@ -1958,7 +1793,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             sse_encode_opt_box_autoadd_i_32(fileDescriptor, serializer);
             sse_encode_opt_list_prim_u_8_strict(bytes, serializer);
             sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
-            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53, port: port_);
+            pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 48, port: port_);
           },
           codec: SseCodec(
             decodeSuccessData: sse_decode_unit,
@@ -1985,7 +1820,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 49)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_bool,
@@ -2004,13 +1839,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<RsPeer> crateApiMyDevicesJoinMyDevice({
+    required String code,
+    required String id,
+    required String name,
+    required RsCancellationToken cancelToken,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(name, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(cancelToken, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_peer,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMyDevicesJoinMyDeviceConstMeta,
+        argValues: [code, id, name, cancelToken],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesJoinMyDeviceConstMeta => const TaskConstMeta(
+    debugName: 'join_my_device',
+    argNames: ['code', 'id', 'name', 'cancelToken'],
+  );
+
+  @override
+  String crateApiMyDevicesMyDevicesServerOf({required String code}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(code, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiMyDevicesMyDevicesServerOfConstMeta,
+        argValues: [code],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesMyDevicesServerOfConstMeta => const TaskConstMeta(
+    debugName: 'my_devices_server_of',
+    argNames: ['code'],
+  );
+
+  @override
   Future<FileMetadata?> crateApiMetadataReadFileMetadata({required String path}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 52, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_opt_box_autoadd_file_metadata,
@@ -2035,7 +1928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 53)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -2088,7 +1981,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(certPem, serializer);
           sse_encode_String(privateKeyPem, serializer);
           sse_encode_u_64(timeoutMs, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 54, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsDiscovery,
@@ -2137,6 +2030,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<RsMyDevices> crateApiMyDevicesStartMyDevices({
+    required String server,
+    required String id,
+    required List<RsIceServer> iceServers,
+    required List<RsPeer> peers,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(server, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_list_rs_ice_server(iceServers, serializer);
+          sse_encode_list_rs_peer(peers, serializer);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 55, port: port_);
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiMyDevicesStartMyDevicesConstMeta,
+        argValues: [server, id, iceServers, peers],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiMyDevicesStartMyDevicesConstMeta => const TaskConstMeta(
+    debugName: 'start_my_devices',
+    argNames: ['server', 'id', 'iceServers', 'peers'],
+  );
+
+  @override
   Future<RsHttpServer> crateApiServerStartServer({
     required int port,
     TlsConfig? tls,
@@ -2165,7 +2091,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_bool(verifyChecksums, serializer);
           sse_encode_box_autoadd_web_params(web, serializer);
           sse_encode_opt_String(showToken, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 58, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer,
@@ -2191,7 +2117,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(cert, serializer);
           sse_encode_String(publicKey, serializer);
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 59, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 57, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -2209,36 +2135,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     argNames: ['cert', 'publicKey'],
   );
 
-  Future<void> Function(int, dynamic)
-  encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection_Output_unit_AnyhowException(
-    FutureOr<void> Function(LsSignalingConnection) raw,
-  ) {
-    return (callId, rawArg0) async {
-      final arg0 = dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(rawArg0);
-
-      Box<void>? rawOutput;
-      Box<AnyhowException>? rawError;
-      try {
-        rawOutput = Box(await raw(arg0));
-      } catch (e, s) {
-        rawError = Box(AnyhowException('$e\n\n$s'));
-      }
-
-      final serializer = SseSerializer(generalizedFrbRustBinding);
-      assert((rawOutput != null) ^ (rawError != null));
-      if (rawOutput != null) {
-        serializer.buffer.putUint8(0);
-        sse_encode_unit(rawOutput.value, serializer);
-      } else {
-        serializer.buffer.putUint8(1);
-        sse_encode_AnyhowException(rawError!.value, serializer);
-      }
-      final output = serializer.intoRaw();
-
-      generalizedFrbRustBinding.dartFnDeliverOutput(callId: callId, ptr: output.ptr, rustVecLen: output.rustVecLen, dataLen: output.dataLen);
-    };
-  }
-
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Dart2RustStreamReceiver =>
       wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamReceiver;
 
@@ -2250,36 +2146,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Dart2RustStreamSink =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_LsSignalingConnection =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_LsSignalingConnection =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcFileReceiver =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcFileReceiver =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcFileSender =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcFileSender =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcReceiveController =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcReceiveController =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController;
-
-  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RtcSendController =>
-      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController;
-
-  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RtcSendController =>
-      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController;
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsCancellationToken =>
       wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken;
@@ -2305,6 +2171,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsHttpServer =>
       wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsHttpServer;
 
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsInvite =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsInvite =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsJoinRequest =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsJoinRequest =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest;
+
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_RsMyDevices =>
+      wire.rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_RsMyDevices =>
+      wire.rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -2321,36 +2205,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Dart2RustStreamSink dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Dart2RustStreamSinkImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  LsSignalingConnection dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileReceiver dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileSender dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcReceiveController dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcSendController dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2378,45 +2232,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsInvite dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsInviteImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RsJoinRequest dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsJoinRequestImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RsMyDevices dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   Dart2RustStreamSink dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Dart2RustStreamSinkImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcSendController dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  LsSignalingConnection dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileReceiver dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileSender dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcReceiveController dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcSendController dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2444,18 +2280,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  FutureOr<void> Function(LsSignalingConnection)
-  dco_decode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection_Output_unit_AnyhowException(
-    dynamic raw,
-  ) {
+  RsInvite dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError('');
+    return RsInviteImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  Object dco_decode_DartOpaque(dynamic raw) {
+  RsJoinRequest dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return decodeDartOpaque(raw, generalizedFrbRustBinding);
+    return RsJoinRequestImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RsMyDevices dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2483,36 +2322,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LsSignalingConnection dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileReceiver dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcFileSender dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcReceiveController dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  RtcSendController dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
   RsCancellationToken dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RsCancellationTokenImpl.frbInternalDcoDecode(raw as List<dynamic>);
@@ -2537,27 +2346,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  Set<String> dco_decode_Set_String_None(dynamic raw) {
+  RsInvite dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return Set.from(dco_decode_list_String(raw));
+    return RsInviteImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
-  RustStreamSink<RtcFileReceiver> dco_decode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver_Sse(
-    dynamic raw,
-  ) {
+  RsJoinRequest dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
+    return RsJoinRequestImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  RsMyDevices dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
   RustStreamSink<double> dco_decode_StreamSink_f_64_Sse(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
-  }
-
-  @protected
-  RustStreamSink<Uint8List> dco_decode_StreamSink_list_prim_u_8_strict_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -2575,6 +2382,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<RsMyDevicesEvent> dco_decode_StreamSink_rs_my_devices_event_Sse(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   RustStreamSink<RsServerEvent> dco_decode_StreamSink_rs_server_event_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
@@ -2587,33 +2400,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<RTCFileError> dco_decode_StreamSink_rtc_file_error_Sse(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
-  }
-
-  @protected
-  RustStreamSink<RTCStatus> dco_decode_StreamSink_rtc_status_Sse(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
-  }
-
-  @protected
-  RustStreamSink<WsServerMessage> dco_decode_StreamSink_ws_server_message_Sse(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError();
-  }
-
-  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
-  }
-
-  @protected
-  UuidValue dco_decode_Uuid(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return UuidValue.fromByteList(dco_decode_list_prim_u_8_strict(raw));
   }
 
   @protected
@@ -2631,27 +2420,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientInfo dco_decode_box_autoadd_client_info(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_client_info(raw);
-  }
-
-  @protected
-  ClientInfoWithoutId dco_decode_box_autoadd_client_info_without_id(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_client_info_without_id(raw);
-  }
-
-  @protected
   DeviceType dco_decode_box_autoadd_device_type(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_device_type(raw);
-  }
-
-  @protected
-  ExpectingPublicKey dco_decode_box_autoadd_expecting_public_key(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_expecting_public_key(raw);
   }
 
   @protected
@@ -2673,12 +2444,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PinConfig dco_decode_box_autoadd_pin_config(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_pin_config(raw);
-  }
-
-  @protected
   PrepareUploadRequestDto dco_decode_box_autoadd_prepare_upload_request_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_prepare_upload_request_dto(raw);
@@ -2688,12 +2453,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrepareUploadResponseDto dco_decode_box_autoadd_prepare_upload_response_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_prepare_upload_response_dto(raw);
-  }
-
-  @protected
-  ProposingClientInfo dco_decode_box_autoadd_proposing_client_info(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_proposing_client_info(raw);
   }
 
   @protected
@@ -2727,15 +2486,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RsStoredDevice dco_decode_box_autoadd_rs_stored_device(dynamic raw) {
+  RsSessionResult dco_decode_box_autoadd_rs_session_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_rs_stored_device(raw);
+    return dco_decode_rs_session_result(raw);
   }
 
   @protected
-  RTCSendFileResponse dco_decode_box_autoadd_rtc_send_file_response(dynamic raw) {
+  RsStoredDevice dco_decode_box_autoadd_rs_stored_device(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_rtc_send_file_response(raw);
+    return dco_decode_rs_stored_device(raw);
   }
 
   @protected
@@ -2763,55 +2522,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  WsServerSdpMessage dco_decode_box_autoadd_ws_server_sdp_message(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dco_decode_ws_server_sdp_message(raw);
-  }
-
-  @protected
-  ClientInfo dco_decode_client_info(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 6) throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
-    return ClientInfo(
-      id: dco_decode_Uuid(arr[0]),
-      alias: dco_decode_String(arr[1]),
-      version: dco_decode_String(arr[2]),
-      deviceModel: dco_decode_opt_String(arr[3]),
-      deviceType: dco_decode_opt_box_autoadd_device_type(arr[4]),
-      token: dco_decode_String(arr[5]),
-    );
-  }
-
-  @protected
-  ClientInfoWithoutId dco_decode_client_info_without_id(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
-    return ClientInfoWithoutId(
-      alias: dco_decode_String(arr[0]),
-      version: dco_decode_String(arr[1]),
-      deviceModel: dco_decode_opt_String(arr[2]),
-      deviceType: dco_decode_opt_box_autoadd_device_type(arr[3]),
-      token: dco_decode_String(arr[4]),
-    );
-  }
-
-  @protected
   DeviceType dco_decode_device_type(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return DeviceType.values[raw as int];
-  }
-
-  @protected
-  ExpectingPublicKey dco_decode_expecting_public_key(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return ExpectingPublicKey(
-      publicKey: dco_decode_String(arr[0]),
-      kind: dco_decode_String(arr[1]),
-    );
   }
 
   @protected
@@ -2854,12 +2567,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlatformInt64 dco_decode_isize(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return dcoDecodeI64(raw);
-  }
-
-  @protected
   KeyPair dco_decode_key_pair(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2874,12 +2581,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
-  }
-
-  @protected
-  List<ClientInfo> dco_decode_list_client_info(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_client_info).toList();
   }
 
   @protected
@@ -2925,6 +2626,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RsIceServer> dco_decode_list_rs_ice_server(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_rs_ice_server).toList();
+  }
+
+  @protected
+  List<RsPeer> dco_decode_list_rs_peer(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_rs_peer).toList();
+  }
+
+  @protected
   List<RsStoredChannel> dco_decode_list_rs_stored_channel(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_rs_stored_channel).toList();
@@ -2958,12 +2671,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExpectingPublicKey? dco_decode_opt_box_autoadd_expecting_public_key(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_expecting_public_key(raw);
-  }
-
-  @protected
   FileMetadata? dco_decode_opt_box_autoadd_file_metadata(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_file_metadata(raw);
@@ -2973,12 +2680,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
-  }
-
-  @protected
-  PinConfig? dco_decode_opt_box_autoadd_pin_config(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_pin_config(raw);
   }
 
   @protected
@@ -3018,17 +2719,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PinConfig dco_decode_pin_config(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return PinConfig(
-      pin: dco_decode_String(arr[0]),
-      maxTries: dco_decode_u_8(arr[1]),
-    );
-  }
-
-  @protected
   PrepareUploadRequestDto dco_decode_prepare_upload_request_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3058,19 +2748,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return PrepareUploadResult(
       statusCode: dco_decode_u_16(arr[0]),
       response: dco_decode_opt_box_autoadd_prepare_upload_response_dto(arr[1]),
-    );
-  }
-
-  @protected
-  ProposingClientInfo dco_decode_proposing_client_info(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
-    return ProposingClientInfo(
-      alias: dco_decode_String(arr[0]),
-      version: dco_decode_String(arr[1]),
-      deviceModel: dco_decode_opt_String(arr[2]),
-      deviceType: dco_decode_opt_box_autoadd_device_type(arr[3]),
     );
   }
 
@@ -3320,9 +2997,94 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsIceServer dco_decode_rs_ice_server(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RsIceServer(
+      urls: dco_decode_list_String(arr[0]),
+      username: dco_decode_String(arr[1]),
+      credential: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  RsMyDevicesEvent dco_decode_rs_my_devices_event(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsMyDevicesEvent_ServerConnected();
+      case 1:
+        return RsMyDevicesEvent_ServerDisconnected(
+          error: dco_decode_String(raw[1]),
+        );
+      case 2:
+        return RsMyDevicesEvent_Online(
+          peerId: dco_decode_String(raw[1]),
+        );
+      case 3:
+        return RsMyDevicesEvent_Offline(
+          peerId: dco_decode_String(raw[1]),
+        );
+      case 4:
+        return RsMyDevicesEvent_Incoming(
+          sessionId: dco_decode_String(raw[1]),
+          peerId: dco_decode_String(raw[2]),
+          files: dco_decode_list_file_dto(raw[3]),
+        );
+      case 5:
+        return RsMyDevicesEvent_FileIncoming(
+          sessionId: dco_decode_String(raw[1]),
+          fileId: dco_decode_String(raw[2]),
+        );
+      case 6:
+        return RsMyDevicesEvent_FileRequested(
+          sessionId: dco_decode_String(raw[1]),
+          fileId: dco_decode_String(raw[2]),
+        );
+      case 7:
+        return RsMyDevicesEvent_Accepted(
+          sessionId: dco_decode_String(raw[1]),
+          fileIds: dco_decode_list_String(raw[2]),
+        );
+      case 8:
+        return RsMyDevicesEvent_Progress(
+          sessionId: dco_decode_String(raw[1]),
+          fileId: dco_decode_String(raw[2]),
+          bytes: dco_decode_u_64(raw[3]),
+        );
+      case 9:
+        return RsMyDevicesEvent_FileDone(
+          sessionId: dco_decode_String(raw[1]),
+          fileId: dco_decode_String(raw[2]),
+          error: dco_decode_opt_String(raw[3]),
+        );
+      case 10:
+        return RsMyDevicesEvent_SessionEnded(
+          sessionId: dco_decode_String(raw[1]),
+          result: dco_decode_box_autoadd_rs_session_result(raw[2]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
   RsOutbound dco_decode_rs_outbound(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return RsOutbound.values[raw as int];
+  }
+
+  @protected
+  RsPeer dco_decode_rs_peer(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RsPeer(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      key: dco_decode_String(arr[2]),
+    );
   }
 
   @protected
@@ -3388,6 +3150,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsSessionResult dco_decode_rs_session_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return RsSessionResult_Finished();
+      case 1:
+        return RsSessionResult_Declined();
+      case 2:
+        return RsSessionResult_Cancelled();
+      case 3:
+        return RsSessionResult_Failed(
+          error: dco_decode_String(raw[1]),
+        );
+      default:
+        throw Exception('unreachable');
+    }
+  }
+
+  @protected
   RsStoredChannel dco_decode_rs_stored_channel(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3428,56 +3209,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         return RsUploadEvent_Failed(
           error: dco_decode_box_autoadd_rs_http_client_error(raw[1]),
-        );
-      default:
-        throw Exception('unreachable');
-    }
-  }
-
-  @protected
-  RTCFileError dco_decode_rtc_file_error(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2) throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
-    return RTCFileError(
-      fileId: dco_decode_String(arr[0]),
-      error: dco_decode_String(arr[1]),
-    );
-  }
-
-  @protected
-  RTCSendFileResponse dco_decode_rtc_send_file_response(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return RTCSendFileResponse(
-      id: dco_decode_String(arr[0]),
-      success: dco_decode_bool(arr[1]),
-      error: dco_decode_opt_String(arr[2]),
-    );
-  }
-
-  @protected
-  RTCStatus dco_decode_rtc_status(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return RTCStatus_SdpExchanged();
-      case 1:
-        return RTCStatus_Connected();
-      case 2:
-        return RTCStatus_PinRequired();
-      case 3:
-        return RTCStatus_TooManyAttempts();
-      case 4:
-        return RTCStatus_Declined();
-      case 5:
-        return RTCStatus_Sending();
-      case 6:
-        return RTCStatus_Finished();
-      case 7:
-        return RTCStatus_Error(
-          dco_decode_String(raw[1]),
         );
       default:
         throw Exception('unreachable');
@@ -3613,56 +3344,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  WsServerMessage dco_decode_ws_server_message(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    switch (raw[0]) {
-      case 0:
-        return WsServerMessage_Hello(
-          client: dco_decode_box_autoadd_client_info(raw[1]),
-          peers: dco_decode_list_client_info(raw[2]),
-        );
-      case 1:
-        return WsServerMessage_Join(
-          peer: dco_decode_box_autoadd_client_info(raw[1]),
-        );
-      case 2:
-        return WsServerMessage_Update(
-          peer: dco_decode_box_autoadd_client_info(raw[1]),
-        );
-      case 3:
-        return WsServerMessage_Left(
-          peerId: dco_decode_Uuid(raw[1]),
-        );
-      case 4:
-        return WsServerMessage_Offer(
-          dco_decode_box_autoadd_ws_server_sdp_message(raw[1]),
-        );
-      case 5:
-        return WsServerMessage_Answer(
-          dco_decode_box_autoadd_ws_server_sdp_message(raw[1]),
-        );
-      case 6:
-        return WsServerMessage_Error(
-          code: dco_decode_u_16(raw[1]),
-        );
-      default:
-        throw Exception('unreachable');
-    }
-  }
-
-  @protected
-  WsServerSdpMessage dco_decode_ws_server_sdp_message(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3) throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
-    return WsServerSdpMessage(
-      peer: dco_decode_client_info(arr[0]),
-      sessionId: dco_decode_String(arr[1]),
-      sdp: dco_decode_String(arr[2]),
-    );
-  }
-
-  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
@@ -3683,42 +3364,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return Dart2RustStreamSinkImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  LsSignalingConnection sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileReceiver sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileSender sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcReceiveController sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcSendController sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -3748,55 +3393,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsInvite sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsInviteImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsJoinRequest sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsJoinRequestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsMyDevices sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
   Dart2RustStreamSink sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return Dart2RustStreamSinkImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcSendController sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  LsSignalingConnection sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileReceiver sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileSender sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcReceiveController sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcSendController sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -3826,10 +3445,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  Object sse_decode_DartOpaque(SseDeserializer deserializer) {
+  RsInvite sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_isize(deserializer);
-    return decodeDartOpaque(inner, generalizedFrbRustBinding);
+    return RsInviteImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsJoinRequest sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsJoinRequestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsMyDevices sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -3861,36 +3491,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  LsSignalingConnection sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return LsSignalingConnectionImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileReceiver sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileReceiverImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcFileSender sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcFileSenderImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcReceiveController sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcReceiveControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
-  RtcSendController sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return RtcSendControllerImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
-  }
-
-  @protected
   RsCancellationToken sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return RsCancellationTokenImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
@@ -3915,28 +3515,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  Set<String> sse_decode_Set_String_None(SseDeserializer deserializer) {
+  RsInvite sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_String(deserializer);
-    return Set.from(inner);
+    return RsInviteImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
-  RustStreamSink<RtcFileReceiver> sse_decode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver_Sse(
-    SseDeserializer deserializer,
-  ) {
+  RsJoinRequest sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
+    return RsJoinRequestImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  RsMyDevices sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return RsMyDevicesImpl.frbInternalSseDecode(sse_decode_usize(deserializer), sse_decode_i_32(deserializer));
   }
 
   @protected
   RustStreamSink<double> sse_decode_StreamSink_f_64_Sse(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
-  }
-
-  @protected
-  RustStreamSink<Uint8List> sse_decode_StreamSink_list_prim_u_8_strict_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
   }
@@ -3954,6 +3551,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<RsMyDevicesEvent> sse_decode_StreamSink_rs_my_devices_event_Sse(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
+  }
+
+  @protected
   RustStreamSink<RsServerEvent> sse_decode_StreamSink_rs_server_event_Sse(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     throw UnimplementedError('Unreachable ()');
@@ -3966,35 +3569,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RustStreamSink<RTCFileError> sse_decode_StreamSink_rtc_file_error_Sse(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
-  }
-
-  @protected
-  RustStreamSink<RTCStatus> sse_decode_StreamSink_rtc_status_Sse(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
-  }
-
-  @protected
-  RustStreamSink<WsServerMessage> sse_decode_StreamSink_ws_server_message_Sse(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    throw UnimplementedError('Unreachable ()');
-  }
-
-  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
-  }
-
-  @protected
-  UuidValue sse_decode_Uuid(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_prim_u_8_strict(deserializer);
-    return UuidValue.fromByteList(inner);
   }
 
   @protected
@@ -4012,27 +3590,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ClientInfo sse_decode_box_autoadd_client_info(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_client_info(deserializer));
-  }
-
-  @protected
-  ClientInfoWithoutId sse_decode_box_autoadd_client_info_without_id(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_client_info_without_id(deserializer));
-  }
-
-  @protected
   DeviceType sse_decode_box_autoadd_device_type(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_device_type(deserializer));
-  }
-
-  @protected
-  ExpectingPublicKey sse_decode_box_autoadd_expecting_public_key(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_expecting_public_key(deserializer));
   }
 
   @protected
@@ -4054,12 +3614,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PinConfig sse_decode_box_autoadd_pin_config(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_pin_config(deserializer));
-  }
-
-  @protected
   PrepareUploadRequestDto sse_decode_box_autoadd_prepare_upload_request_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_prepare_upload_request_dto(deserializer));
@@ -4069,12 +3623,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PrepareUploadResponseDto sse_decode_box_autoadd_prepare_upload_response_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_prepare_upload_response_dto(deserializer));
-  }
-
-  @protected
-  ProposingClientInfo sse_decode_box_autoadd_proposing_client_info(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_proposing_client_info(deserializer));
   }
 
   @protected
@@ -4108,15 +3656,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  RsStoredDevice sse_decode_box_autoadd_rs_stored_device(SseDeserializer deserializer) {
+  RsSessionResult sse_decode_box_autoadd_rs_session_result(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_rs_stored_device(deserializer));
+    return (sse_decode_rs_session_result(deserializer));
   }
 
   @protected
-  RTCSendFileResponse sse_decode_box_autoadd_rtc_send_file_response(SseDeserializer deserializer) {
+  RsStoredDevice sse_decode_box_autoadd_rs_stored_device(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_rtc_send_file_response(deserializer));
+    return (sse_decode_rs_stored_device(deserializer));
   }
 
   @protected
@@ -4144,47 +3692,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  WsServerSdpMessage sse_decode_box_autoadd_ws_server_sdp_message(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_ws_server_sdp_message(deserializer));
-  }
-
-  @protected
-  ClientInfo sse_decode_client_info(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_id = sse_decode_Uuid(deserializer);
-    var var_alias = sse_decode_String(deserializer);
-    var var_version = sse_decode_String(deserializer);
-    var var_deviceModel = sse_decode_opt_String(deserializer);
-    var var_deviceType = sse_decode_opt_box_autoadd_device_type(deserializer);
-    var var_token = sse_decode_String(deserializer);
-    return ClientInfo(id: var_id, alias: var_alias, version: var_version, deviceModel: var_deviceModel, deviceType: var_deviceType, token: var_token);
-  }
-
-  @protected
-  ClientInfoWithoutId sse_decode_client_info_without_id(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_alias = sse_decode_String(deserializer);
-    var var_version = sse_decode_String(deserializer);
-    var var_deviceModel = sse_decode_opt_String(deserializer);
-    var var_deviceType = sse_decode_opt_box_autoadd_device_type(deserializer);
-    var var_token = sse_decode_String(deserializer);
-    return ClientInfoWithoutId(alias: var_alias, version: var_version, deviceModel: var_deviceModel, deviceType: var_deviceType, token: var_token);
-  }
-
-  @protected
   DeviceType sse_decode_device_type(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return DeviceType.values[inner];
-  }
-
-  @protected
-  ExpectingPublicKey sse_decode_expecting_public_key(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_publicKey = sse_decode_String(deserializer);
-    var var_kind = sse_decode_String(deserializer);
-    return ExpectingPublicKey(publicKey: var_publicKey, kind: var_kind);
   }
 
   @protected
@@ -4229,12 +3740,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PlatformInt64 sse_decode_isize(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getPlatformInt64();
-  }
-
-  @protected
   KeyPair sse_decode_key_pair(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_privateKey = sse_decode_String(deserializer);
@@ -4250,18 +3755,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
-    }
-    return ans_;
-  }
-
-  @protected
-  List<ClientInfo> sse_decode_list_client_info(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ClientInfo>[];
-    for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_client_info(deserializer));
     }
     return ans_;
   }
@@ -4341,6 +3834,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RsIceServer> sse_decode_list_rs_ice_server(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RsIceServer>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_rs_ice_server(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<RsPeer> sse_decode_list_rs_peer(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RsPeer>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_rs_peer(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<RsStoredChannel> sse_decode_list_rs_stored_channel(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4396,17 +3913,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ExpectingPublicKey? sse_decode_opt_box_autoadd_expecting_public_key(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_expecting_public_key(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
   FileMetadata? sse_decode_opt_box_autoadd_file_metadata(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4423,17 +3929,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_32(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  PinConfig? sse_decode_opt_box_autoadd_pin_config(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_pin_config(deserializer));
     } else {
       return null;
     }
@@ -4506,14 +4001,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  PinConfig sse_decode_pin_config(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_pin = sse_decode_String(deserializer);
-    var var_maxTries = sse_decode_u_8(deserializer);
-    return PinConfig(pin: var_pin, maxTries: var_maxTries);
-  }
-
-  @protected
   PrepareUploadRequestDto sse_decode_prepare_upload_request_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_info = sse_decode_register_dto(deserializer);
@@ -4535,16 +4022,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_statusCode = sse_decode_u_16(deserializer);
     var var_response = sse_decode_opt_box_autoadd_prepare_upload_response_dto(deserializer);
     return PrepareUploadResult(statusCode: var_statusCode, response: var_response);
-  }
-
-  @protected
-  ProposingClientInfo sse_decode_proposing_client_info(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_alias = sse_decode_String(deserializer);
-    var var_version = sse_decode_String(deserializer);
-    var var_deviceModel = sse_decode_opt_String(deserializer);
-    var var_deviceType = sse_decode_opt_box_autoadd_device_type(deserializer);
-    return ProposingClientInfo(alias: var_alias, version: var_version, deviceModel: var_deviceModel, deviceType: var_deviceType);
   }
 
   @protected
@@ -4787,10 +4264,81 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsIceServer sse_decode_rs_ice_server(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_urls = sse_decode_list_String(deserializer);
+    var var_username = sse_decode_String(deserializer);
+    var var_credential = sse_decode_String(deserializer);
+    return RsIceServer(urls: var_urls, username: var_username, credential: var_credential);
+  }
+
+  @protected
+  RsMyDevicesEvent sse_decode_rs_my_devices_event(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return RsMyDevicesEvent_ServerConnected();
+      case 1:
+        var var_error = sse_decode_String(deserializer);
+        return RsMyDevicesEvent_ServerDisconnected(error: var_error);
+      case 2:
+        var var_peerId = sse_decode_String(deserializer);
+        return RsMyDevicesEvent_Online(peerId: var_peerId);
+      case 3:
+        var var_peerId = sse_decode_String(deserializer);
+        return RsMyDevicesEvent_Offline(peerId: var_peerId);
+      case 4:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_peerId = sse_decode_String(deserializer);
+        var var_files = sse_decode_list_file_dto(deserializer);
+        return RsMyDevicesEvent_Incoming(sessionId: var_sessionId, peerId: var_peerId, files: var_files);
+      case 5:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_fileId = sse_decode_String(deserializer);
+        return RsMyDevicesEvent_FileIncoming(sessionId: var_sessionId, fileId: var_fileId);
+      case 6:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_fileId = sse_decode_String(deserializer);
+        return RsMyDevicesEvent_FileRequested(sessionId: var_sessionId, fileId: var_fileId);
+      case 7:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_fileIds = sse_decode_list_String(deserializer);
+        return RsMyDevicesEvent_Accepted(sessionId: var_sessionId, fileIds: var_fileIds);
+      case 8:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_fileId = sse_decode_String(deserializer);
+        var var_bytes = sse_decode_u_64(deserializer);
+        return RsMyDevicesEvent_Progress(sessionId: var_sessionId, fileId: var_fileId, bytes: var_bytes);
+      case 9:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_fileId = sse_decode_String(deserializer);
+        var var_error = sse_decode_opt_String(deserializer);
+        return RsMyDevicesEvent_FileDone(sessionId: var_sessionId, fileId: var_fileId, error: var_error);
+      case 10:
+        var var_sessionId = sse_decode_String(deserializer);
+        var var_result = sse_decode_box_autoadd_rs_session_result(deserializer);
+        return RsMyDevicesEvent_SessionEnded(sessionId: var_sessionId, result: var_result);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   RsOutbound sse_decode_rs_outbound(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
     return RsOutbound.values[inner];
+  }
+
+  @protected
+  RsPeer sse_decode_rs_peer(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_key = sse_decode_String(deserializer);
+    return RsPeer(id: var_id, name: var_name, key: var_key);
   }
 
   @protected
@@ -4854,6 +4402,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RsSessionResult sse_decode_rs_session_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return RsSessionResult_Finished();
+      case 1:
+        return RsSessionResult_Declined();
+      case 2:
+        return RsSessionResult_Cancelled();
+      case 3:
+        var var_error = sse_decode_String(deserializer);
+        return RsSessionResult_Failed(error: var_error);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   RsStoredChannel sse_decode_rs_stored_channel(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_host = sse_decode_String(deserializer);
@@ -4897,51 +4465,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case 1:
         var var_error = sse_decode_box_autoadd_rs_http_client_error(deserializer);
         return RsUploadEvent_Failed(error: var_error);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  RTCFileError sse_decode_rtc_file_error(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_fileId = sse_decode_String(deserializer);
-    var var_error = sse_decode_String(deserializer);
-    return RTCFileError(fileId: var_fileId, error: var_error);
-  }
-
-  @protected
-  RTCSendFileResponse sse_decode_rtc_send_file_response(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_id = sse_decode_String(deserializer);
-    var var_success = sse_decode_bool(deserializer);
-    var var_error = sse_decode_opt_String(deserializer);
-    return RTCSendFileResponse(id: var_id, success: var_success, error: var_error);
-  }
-
-  @protected
-  RTCStatus sse_decode_rtc_status(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        return RTCStatus_SdpExchanged();
-      case 1:
-        return RTCStatus_Connected();
-      case 2:
-        return RTCStatus_PinRequired();
-      case 3:
-        return RTCStatus_TooManyAttempts();
-      case 4:
-        return RTCStatus_Declined();
-      case 5:
-        return RTCStatus_Sending();
-      case 6:
-        return RTCStatus_Finished();
-      case 7:
-        var var_field0 = sse_decode_String(deserializer);
-        return RTCStatus_Error(var_field0);
       default:
         throw UnimplementedError('');
     }
@@ -5074,48 +4597,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  WsServerMessage sse_decode_ws_server_message(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    var tag_ = sse_decode_i_32(deserializer);
-    switch (tag_) {
-      case 0:
-        var var_client = sse_decode_box_autoadd_client_info(deserializer);
-        var var_peers = sse_decode_list_client_info(deserializer);
-        return WsServerMessage_Hello(client: var_client, peers: var_peers);
-      case 1:
-        var var_peer = sse_decode_box_autoadd_client_info(deserializer);
-        return WsServerMessage_Join(peer: var_peer);
-      case 2:
-        var var_peer = sse_decode_box_autoadd_client_info(deserializer);
-        return WsServerMessage_Update(peer: var_peer);
-      case 3:
-        var var_peerId = sse_decode_Uuid(deserializer);
-        return WsServerMessage_Left(peerId: var_peerId);
-      case 4:
-        var var_field0 = sse_decode_box_autoadd_ws_server_sdp_message(deserializer);
-        return WsServerMessage_Offer(var_field0);
-      case 5:
-        var var_field0 = sse_decode_box_autoadd_ws_server_sdp_message(deserializer);
-        return WsServerMessage_Answer(var_field0);
-      case 6:
-        var var_code = sse_decode_u_16(deserializer);
-        return WsServerMessage_Error(code: var_code);
-      default:
-        throw UnimplementedError('');
-    }
-  }
-
-  @protected
-  WsServerSdpMessage sse_decode_ws_server_sdp_message(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_peer = sse_decode_client_info(deserializer);
-    var var_sessionId = sse_decode_String(deserializer);
-    var var_sdp = sse_decode_String(deserializer);
-    return WsServerSdpMessage(peer: var_peer, sessionId: var_sessionId, sdp: var_sdp);
-  }
-
-  @protected
   void sse_encode_AnyhowException(AnyhowException self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
@@ -5137,51 +4618,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize((self as Dart2RustStreamSinkImpl).frbInternalSseEncode(move: true), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(
-    LsSignalingConnection self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as LsSignalingConnectionImpl).frbInternalSseEncode(move: true), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(
-    RtcFileReceiver self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileReceiverImpl).frbInternalSseEncode(move: true), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(
-    RtcFileSender self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileSenderImpl).frbInternalSseEncode(move: true), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(
-    RtcReceiveController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcReceiveControllerImpl).frbInternalSseEncode(move: true), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    RtcSendController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcSendControllerImpl).frbInternalSseEncode(move: true), serializer);
   }
 
   @protected
@@ -5212,63 +4648,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(RsInvite self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsInviteImpl).frbInternalSseEncode(move: true), serializer);
+  }
+
+  @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(
+    RsJoinRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsJoinRequestImpl).frbInternalSseEncode(move: true), serializer);
+  }
+
+  @protected
+  void sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsMyDevicesImpl).frbInternalSseEncode(move: true), serializer);
+  }
+
+  @protected
   void sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDart2RustStreamSink(
     Dart2RustStreamSink self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize((self as Dart2RustStreamSinkImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    RtcSendController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcSendControllerImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(
-    LsSignalingConnection self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as LsSignalingConnectionImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(
-    RtcFileReceiver self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileReceiverImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(RtcFileSender self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileSenderImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(
-    RtcReceiveController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcReceiveControllerImpl).frbInternalSseEncode(move: false), serializer);
-  }
-
-  @protected
-  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(
-    RtcSendController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcSendControllerImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
@@ -5299,27 +4705,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void
-  sse_encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection_Output_unit_AnyhowException(
-    FutureOr<void> Function(LsSignalingConnection) self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(RsInvite self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_DartOpaque(
-      encode_DartFn_Inputs_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection_Output_unit_AnyhowException(
-        self,
-      ),
-      serializer,
-    );
+    sse_encode_usize((self as RsInviteImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
-  void sse_encode_DartOpaque(Object self, SseSerializer serializer) {
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(RsJoinRequest self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_isize(
-      PlatformPointerUtil.ptrToPlatformInt64(encodeDartOpaque(self, portManager.dartHandlerPort, generalizedFrbRustBinding)),
-      serializer,
-    );
+    sse_encode_usize((self as RsJoinRequestImpl).frbInternalSseEncode(move: false), serializer);
+  }
+
+  @protected
+  void sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsMyDevicesImpl).frbInternalSseEncode(move: false), serializer);
   }
 
   @protected
@@ -5353,42 +4753,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLsSignalingConnection(
-    LsSignalingConnection self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as LsSignalingConnectionImpl).frbInternalSseEncode(move: null), serializer);
-  }
-
-  @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver(RtcFileReceiver self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileReceiverImpl).frbInternalSseEncode(move: null), serializer);
-  }
-
-  @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileSender(RtcFileSender self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcFileSenderImpl).frbInternalSseEncode(move: null), serializer);
-  }
-
-  @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCReceiveController(
-    RtcReceiveController self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcReceiveControllerImpl).frbInternalSseEncode(move: null), serializer);
-  }
-
-  @protected
-  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCSendController(RtcSendController self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize((self as RtcSendControllerImpl).frbInternalSseEncode(move: null), serializer);
-  }
-
-  @protected
   void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsCancellationToken(
     RsCancellationToken self,
     SseSerializer serializer,
@@ -5416,26 +4780,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_Set_String_None(Set<String> self, SseSerializer serializer) {
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsInvite(RsInvite self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_String(self.toList(), serializer);
+    sse_encode_usize((self as RsInviteImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
-  void sse_encode_StreamSink_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver_Sse(
-    RustStreamSink<RtcFileReceiver> self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsJoinRequest(RsJoinRequest self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRTCFileReceiver,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
+    sse_encode_usize((self as RsJoinRequestImpl).frbInternalSseEncode(move: null), serializer);
+  }
+
+  @protected
+  void sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRsMyDevices(RsMyDevices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize((self as RsMyDevicesImpl).frbInternalSseEncode(move: null), serializer);
   }
 
   @protected
@@ -5445,20 +4804,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.setupAndSerialize(
         codec: SseCodec(
           decodeSuccessData: sse_decode_f_64,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_StreamSink_list_prim_u_8_strict_Sse(RustStreamSink<Uint8List> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_AnyhowException,
         ),
       ),
@@ -5495,6 +4840,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_StreamSink_rs_my_devices_event_Sse(RustStreamSink<RsMyDevicesEvent> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_rs_my_devices_event,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_StreamSink_rs_server_event_Sse(RustStreamSink<RsServerEvent> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(
@@ -5523,57 +4882,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_StreamSink_rtc_file_error_Sse(RustStreamSink<RTCFileError> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_rtc_file_error,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_StreamSink_rtc_status_Sse(RustStreamSink<RTCStatus> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_rtc_status,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_StreamSink_ws_server_message_Sse(RustStreamSink<WsServerMessage> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(
-      self.setupAndSerialize(
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_ws_server_message,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-      ),
-      serializer,
-    );
-  }
-
-  @protected
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
-  }
-
-  @protected
-  void sse_encode_Uuid(UuidValue self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_prim_u_8_strict(self.toBytes(), serializer);
   }
 
   @protected
@@ -5592,27 +4903,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_client_info(ClientInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_client_info(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_client_info_without_id(ClientInfoWithoutId self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_client_info_without_id(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_device_type(DeviceType self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_device_type(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_expecting_public_key(ExpectingPublicKey self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_expecting_public_key(self, serializer);
   }
 
   @protected
@@ -5634,12 +4927,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_pin_config(PinConfig self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_pin_config(self, serializer);
-  }
-
-  @protected
   void sse_encode_box_autoadd_prepare_upload_request_dto(PrepareUploadRequestDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_prepare_upload_request_dto(self, serializer);
@@ -5649,12 +4936,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_prepare_upload_response_dto(PrepareUploadResponseDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_prepare_upload_response_dto(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_proposing_client_info(ProposingClientInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_proposing_client_info(self, serializer);
   }
 
   @protected
@@ -5688,15 +4969,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_rs_stored_device(RsStoredDevice self, SseSerializer serializer) {
+  void sse_encode_box_autoadd_rs_session_result(RsSessionResult self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_rs_stored_device(self, serializer);
+    sse_encode_rs_session_result(self, serializer);
   }
 
   @protected
-  void sse_encode_box_autoadd_rtc_send_file_response(RTCSendFileResponse self, SseSerializer serializer) {
+  void sse_encode_box_autoadd_rs_stored_device(RsStoredDevice self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_rtc_send_file_response(self, serializer);
+    sse_encode_rs_stored_device(self, serializer);
   }
 
   @protected
@@ -5724,43 +5005,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_box_autoadd_ws_server_sdp_message(WsServerSdpMessage self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_ws_server_sdp_message(self, serializer);
-  }
-
-  @protected
-  void sse_encode_client_info(ClientInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_Uuid(self.id, serializer);
-    sse_encode_String(self.alias, serializer);
-    sse_encode_String(self.version, serializer);
-    sse_encode_opt_String(self.deviceModel, serializer);
-    sse_encode_opt_box_autoadd_device_type(self.deviceType, serializer);
-    sse_encode_String(self.token, serializer);
-  }
-
-  @protected
-  void sse_encode_client_info_without_id(ClientInfoWithoutId self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.alias, serializer);
-    sse_encode_String(self.version, serializer);
-    sse_encode_opt_String(self.deviceModel, serializer);
-    sse_encode_opt_box_autoadd_device_type(self.deviceType, serializer);
-    sse_encode_String(self.token, serializer);
-  }
-
-  @protected
   void sse_encode_device_type(DeviceType self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
-  }
-
-  @protected
-  void sse_encode_expecting_public_key(ExpectingPublicKey self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.publicKey, serializer);
-    sse_encode_String(self.kind, serializer);
   }
 
   @protected
@@ -5795,12 +5042,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_isize(PlatformInt64 self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putPlatformInt64(self);
-  }
-
-  @protected
   void sse_encode_key_pair(KeyPair self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.privateKey, serializer);
@@ -5813,15 +5054,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_list_client_info(List<ClientInfo> self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_i_32(self.length, serializer);
-    for (final item in self) {
-      sse_encode_client_info(item, serializer);
     }
   }
 
@@ -5885,6 +5117,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_rs_ice_server(List<RsIceServer> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_rs_ice_server(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_rs_peer(List<RsPeer> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_rs_peer(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_rs_stored_channel(List<RsStoredChannel> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -5933,16 +5183,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_opt_box_autoadd_expecting_public_key(ExpectingPublicKey? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_expecting_public_key(self, serializer);
-    }
-  }
-
-  @protected
   void sse_encode_opt_box_autoadd_file_metadata(FileMetadata? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5959,16 +5199,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_32(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_pin_config(PinConfig? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_pin_config(self, serializer);
     }
   }
 
@@ -6033,13 +5263,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_pin_config(PinConfig self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.pin, serializer);
-    sse_encode_u_8(self.maxTries, serializer);
-  }
-
-  @protected
   void sse_encode_prepare_upload_request_dto(PrepareUploadRequestDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_register_dto(self.info, serializer);
@@ -6058,15 +5281,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_16(self.statusCode, serializer);
     sse_encode_opt_box_autoadd_prepare_upload_response_dto(self.response, serializer);
-  }
-
-  @protected
-  void sse_encode_proposing_client_info(ProposingClientInfo self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.alias, serializer);
-    sse_encode_String(self.version, serializer);
-    sse_encode_opt_String(self.deviceModel, serializer);
-    sse_encode_opt_box_autoadd_device_type(self.deviceType, serializer);
   }
 
   @protected
@@ -6248,9 +5462,74 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_rs_ice_server(RsIceServer self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.urls, serializer);
+    sse_encode_String(self.username, serializer);
+    sse_encode_String(self.credential, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_my_devices_event(RsMyDevicesEvent self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsMyDevicesEvent_ServerConnected():
+        sse_encode_i_32(0, serializer);
+      case RsMyDevicesEvent_ServerDisconnected(error: final error):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(error, serializer);
+      case RsMyDevicesEvent_Online(peerId: final peerId):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(peerId, serializer);
+      case RsMyDevicesEvent_Offline(peerId: final peerId):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(peerId, serializer);
+      case RsMyDevicesEvent_Incoming(sessionId: final sessionId, peerId: final peerId, files: final files):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_String(peerId, serializer);
+        sse_encode_list_file_dto(files, serializer);
+      case RsMyDevicesEvent_FileIncoming(sessionId: final sessionId, fileId: final fileId):
+        sse_encode_i_32(5, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_String(fileId, serializer);
+      case RsMyDevicesEvent_FileRequested(sessionId: final sessionId, fileId: final fileId):
+        sse_encode_i_32(6, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_String(fileId, serializer);
+      case RsMyDevicesEvent_Accepted(sessionId: final sessionId, fileIds: final fileIds):
+        sse_encode_i_32(7, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_list_String(fileIds, serializer);
+      case RsMyDevicesEvent_Progress(sessionId: final sessionId, fileId: final fileId, bytes: final bytes):
+        sse_encode_i_32(8, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_String(fileId, serializer);
+        sse_encode_u_64(bytes, serializer);
+      case RsMyDevicesEvent_FileDone(sessionId: final sessionId, fileId: final fileId, error: final error):
+        sse_encode_i_32(9, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_String(fileId, serializer);
+        sse_encode_opt_String(error, serializer);
+      case RsMyDevicesEvent_SessionEnded(sessionId: final sessionId, result: final result):
+        sse_encode_i_32(10, serializer);
+        sse_encode_String(sessionId, serializer);
+        sse_encode_box_autoadd_rs_session_result(result, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_rs_outbound(RsOutbound self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_rs_peer(RsPeer self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.key, serializer);
   }
 
   @protected
@@ -6310,6 +5589,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_rs_session_result(RsSessionResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case RsSessionResult_Finished():
+        sse_encode_i_32(0, serializer);
+      case RsSessionResult_Declined():
+        sse_encode_i_32(1, serializer);
+      case RsSessionResult_Cancelled():
+        sse_encode_i_32(2, serializer);
+      case RsSessionResult_Failed(error: final error):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(error, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_rs_stored_channel(RsStoredChannel self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.host, serializer);
@@ -6341,45 +5636,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       case RsUploadEvent_Failed(error: final error):
         sse_encode_i_32(1, serializer);
         sse_encode_box_autoadd_rs_http_client_error(error, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_rtc_file_error(RTCFileError self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.fileId, serializer);
-    sse_encode_String(self.error, serializer);
-  }
-
-  @protected
-  void sse_encode_rtc_send_file_response(RTCSendFileResponse self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.id, serializer);
-    sse_encode_bool(self.success, serializer);
-    sse_encode_opt_String(self.error, serializer);
-  }
-
-  @protected
-  void sse_encode_rtc_status(RTCStatus self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case RTCStatus_SdpExchanged():
-        sse_encode_i_32(0, serializer);
-      case RTCStatus_Connected():
-        sse_encode_i_32(1, serializer);
-      case RTCStatus_PinRequired():
-        sse_encode_i_32(2, serializer);
-      case RTCStatus_TooManyAttempts():
-        sse_encode_i_32(3, serializer);
-      case RTCStatus_Declined():
-        sse_encode_i_32(4, serializer);
-      case RTCStatus_Sending():
-        sse_encode_i_32(5, serializer);
-      case RTCStatus_Finished():
-        sse_encode_i_32(6, serializer);
-      case RTCStatus_Error(field0: final field0):
-        sse_encode_i_32(7, serializer);
-        sse_encode_String(field0, serializer);
     }
   }
 
@@ -6486,43 +5742,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_web_i_18_n(self.i18N, serializer);
     sse_encode_web_pages(self.pages, serializer);
   }
-
-  @protected
-  void sse_encode_ws_server_message(WsServerMessage self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    switch (self) {
-      case WsServerMessage_Hello(client: final client, peers: final peers):
-        sse_encode_i_32(0, serializer);
-        sse_encode_box_autoadd_client_info(client, serializer);
-        sse_encode_list_client_info(peers, serializer);
-      case WsServerMessage_Join(peer: final peer):
-        sse_encode_i_32(1, serializer);
-        sse_encode_box_autoadd_client_info(peer, serializer);
-      case WsServerMessage_Update(peer: final peer):
-        sse_encode_i_32(2, serializer);
-        sse_encode_box_autoadd_client_info(peer, serializer);
-      case WsServerMessage_Left(peerId: final peerId):
-        sse_encode_i_32(3, serializer);
-        sse_encode_Uuid(peerId, serializer);
-      case WsServerMessage_Offer(field0: final field0):
-        sse_encode_i_32(4, serializer);
-        sse_encode_box_autoadd_ws_server_sdp_message(field0, serializer);
-      case WsServerMessage_Answer(field0: final field0):
-        sse_encode_i_32(5, serializer);
-        sse_encode_box_autoadd_ws_server_sdp_message(field0, serializer);
-      case WsServerMessage_Error(code: final code):
-        sse_encode_i_32(6, serializer);
-        sse_encode_u_16(code, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_ws_server_sdp_message(WsServerSdpMessage self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_client_info(self.peer, serializer);
-    sse_encode_String(self.sessionId, serializer);
-    sse_encode_String(self.sdp, serializer);
-  }
 }
 
 @sealed
@@ -6562,57 +5781,6 @@ class Dart2RustStreamSinkImpl extends RustOpaque implements Dart2RustStreamSink 
   void close() => RustLib.instance.api.crateApiStreamDart2RustStreamSinkClose(
     that: this,
   );
-}
-
-@sealed
-class LsSignalingConnectionImpl extends RustOpaque implements LsSignalingConnection {
-  // Not to be used by end users
-  LsSignalingConnectionImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
-
-  // Not to be used by end users
-  LsSignalingConnectionImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
-
-  static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_LsSignalingConnection,
-    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_LsSignalingConnection,
-    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_LsSignalingConnectionPtr,
-  );
-
-  Future<RtcReceiveController> acceptOffer({
-    required List<String> stunServers,
-    required WsServerSdpMessage offer,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-  }) => RustLib.instance.api.crateApiWebrtcLsSignalingConnectionAcceptOffer(
-    that: this,
-    stunServers: stunServers,
-    offer: offer,
-    privateKey: privateKey,
-    expectingPublicKey: expectingPublicKey,
-    pin: pin,
-  );
-
-  Future<RtcSendController> sendOffer({
-    required List<String> stunServers,
-    required UuidValue target,
-    required String privateKey,
-    ExpectingPublicKey? expectingPublicKey,
-    PinConfig? pin,
-    required List<FileDto> files,
-  }) => RustLib.instance.api.crateApiWebrtcLsSignalingConnectionSendOffer(
-    that: this,
-    stunServers: stunServers,
-    target: target,
-    privateKey: privateKey,
-    expectingPublicKey: expectingPublicKey,
-    pin: pin,
-    files: files,
-  );
-
-  Future<void> updateInfo({required ClientInfoWithoutId info}) =>
-      RustLib.instance.api.crateApiWebrtcLsSignalingConnectionUpdateInfo(that: this, info: info);
 }
 
 @sealed
@@ -6948,119 +6116,118 @@ class RsHttpServerImpl extends RustOpaque implements RsHttpServer {
 }
 
 @sealed
-class RtcFileReceiverImpl extends RustOpaque implements RtcFileReceiver {
+class RsInviteImpl extends RustOpaque implements RsInvite {
   // Not to be used by end users
-  RtcFileReceiverImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
+  RsInviteImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  RtcFileReceiverImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+  RsInviteImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RtcFileReceiver,
-    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RtcFileReceiver,
-    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RtcFileReceiverPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RsInvite,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RsInvite,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RsInvitePtr,
   );
 
-  Future<String> getFileId() => RustLib.instance.api.crateApiWebrtcRtcFileReceiverGetFileId(
+  String code() => RustLib.instance.api.crateApiMyDevicesRsInviteCode(
     that: this,
   );
 
-  Stream<Uint8List> receive() => RustLib.instance.api.crateApiWebrtcRtcFileReceiverReceive(
+  /// Waits for a device to use the code. Can only be called once.
+  Future<RsJoinRequest> wait({required RsCancellationToken cancelToken}) =>
+      RustLib.instance.api.crateApiMyDevicesRsInviteWait(that: this, cancelToken: cancelToken);
+}
+
+@sealed
+class RsJoinRequestImpl extends RustOpaque implements RsJoinRequest {
+  // Not to be used by end users
+  RsJoinRequestImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  RsJoinRequestImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RsJoinRequest,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RsJoinRequest,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RsJoinRequestPtr,
+  );
+
+  Future<RsPeer> accept() => RustLib.instance.api.crateApiMyDevicesRsJoinRequestAccept(
+    that: this,
+  );
+
+  Future<void> decline() => RustLib.instance.api.crateApiMyDevicesRsJoinRequestDecline(
+    that: this,
+  );
+
+  String id() => RustLib.instance.api.crateApiMyDevicesRsJoinRequestId(
+    that: this,
+  );
+
+  String name() => RustLib.instance.api.crateApiMyDevicesRsJoinRequestName(
     that: this,
   );
 }
 
 @sealed
-class RtcFileSenderImpl extends RustOpaque implements RtcFileSender {
+class RsMyDevicesImpl extends RustOpaque implements RsMyDevices {
   // Not to be used by end users
-  RtcFileSenderImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
+  RsMyDevicesImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  RtcFileSenderImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+  RsMyDevicesImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RtcFileSender,
-    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RtcFileSender,
-    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RtcFileSenderPtr,
+    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RsMyDevices,
+    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RsMyDevices,
+    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RsMyDevicesPtr,
   );
 
-  Future<void> send({required List<int> data}) => RustLib.instance.api.crateApiWebrtcRtcFileSenderSend(that: this, data: data);
-}
+  Future<void> cancel({required String sessionId}) => RustLib.instance.api.crateApiMyDevicesRsMyDevicesCancel(that: this, sessionId: sessionId);
 
-@sealed
-class RtcReceiveControllerImpl extends RustOpaque implements RtcReceiveController {
-  // Not to be used by end users
-  RtcReceiveControllerImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
-
-  // Not to be used by end users
-  RtcReceiveControllerImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
-
-  static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RtcReceiveController,
-    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RtcReceiveController,
-    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RtcReceiveControllerPtr,
-  );
-
-  Future<void> decline() => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerDecline(
+  /// Runs until [RsMyDevices::shutdown]. Can only be called once.
+  Stream<RsMyDevicesEvent> listen() => RustLib.instance.api.crateApiMyDevicesRsMyDevicesListen(
     that: this,
   );
 
-  Stream<RTCFileError> listenError() => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerListenError(
+  Future<void> respondFileIncoming({required String sessionId, required String fileId, String? path, int? fileDescriptor, String? error}) =>
+      RustLib.instance.api.crateApiMyDevicesRsMyDevicesRespondFileIncoming(
+        that: this,
+        sessionId: sessionId,
+        fileId: fileId,
+        path: path,
+        fileDescriptor: fileDescriptor,
+        error: error,
+      );
+
+  Future<void> respondFileRequested({
+    required String sessionId,
+    required String fileId,
+    String? path,
+    int? fileDescriptor,
+    Uint8List? bytes,
+    String? error,
+  }) => RustLib.instance.api.crateApiMyDevicesRsMyDevicesRespondFileRequested(
+    that: this,
+    sessionId: sessionId,
+    fileId: fileId,
+    path: path,
+    fileDescriptor: fileDescriptor,
+    bytes: bytes,
+    error: error,
+  );
+
+  /// `None` declines.
+  Future<void> respondIncoming({required String sessionId, List<String>? accepted}) =>
+      RustLib.instance.api.crateApiMyDevicesRsMyDevicesRespondIncoming(that: this, sessionId: sessionId, accepted: accepted);
+
+  /// `session_id` is a new ID chosen by the caller.
+  Future<void> send({required String sessionId, required String peerId, required List<FileDto> files}) =>
+      RustLib.instance.api.crateApiMyDevicesRsMyDevicesSend(that: this, sessionId: sessionId, peerId: peerId, files: files);
+
+  Future<void> setPeers({required List<RsPeer> peers}) => RustLib.instance.api.crateApiMyDevicesRsMyDevicesSetPeers(that: this, peers: peers);
+
+  Future<void> shutdown() => RustLib.instance.api.crateApiMyDevicesRsMyDevicesShutdown(
     that: this,
   );
-
-  Future<List<FileDto>> listenFiles() => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerListenFiles(
-    that: this,
-  );
-
-  Stream<RtcFileReceiver> listenReceiving() => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerListenReceiving(
-    that: this,
-  );
-
-  Stream<RTCStatus> listenStatus() => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerListenStatus(
-    that: this,
-  );
-
-  Future<void> sendFileStatus({required RTCSendFileResponse status}) =>
-      RustLib.instance.api.crateApiWebrtcRtcReceiveControllerSendFileStatus(that: this, status: status);
-
-  Future<void> sendPin({required String pin}) => RustLib.instance.api.crateApiWebrtcRtcReceiveControllerSendPin(that: this, pin: pin);
-
-  Future<void> sendSelection({required Set<String> selection}) =>
-      RustLib.instance.api.crateApiWebrtcRtcReceiveControllerSendSelection(that: this, selection: selection);
-}
-
-@sealed
-class RtcSendControllerImpl extends RustOpaque implements RtcSendController {
-  // Not to be used by end users
-  RtcSendControllerImpl.frbInternalDcoDecode(List<dynamic> wire) : super.frbInternalDcoDecode(wire, _kStaticData);
-
-  // Not to be used by end users
-  RtcSendControllerImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
-
-  static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount: RustLib.instance.api.rust_arc_increment_strong_count_RtcSendController,
-    rustArcDecrementStrongCount: RustLib.instance.api.rust_arc_decrement_strong_count_RtcSendController,
-    rustArcDecrementStrongCountPtr: RustLib.instance.api.rust_arc_decrement_strong_count_RtcSendControllerPtr,
-  );
-
-  Stream<RTCFileError> listenError() => RustLib.instance.api.crateApiWebrtcRtcSendControllerListenError(
-    that: this,
-  );
-
-  Future<Set<String>> listenSelectedFiles() => RustLib.instance.api.crateApiWebrtcRtcSendControllerListenSelectedFiles(
-    that: this,
-  );
-
-  Stream<RTCStatus> listenStatus() => RustLib.instance.api.crateApiWebrtcRtcSendControllerListenStatus(
-    that: this,
-  );
-
-  Future<RtcFileSender> sendFile({required String fileId}) =>
-      RustLib.instance.api.crateApiWebrtcRtcSendControllerSendFile(that: this, fileId: fileId);
-
-  Future<void> sendPin({required String pin}) => RustLib.instance.api.crateApiWebrtcRtcSendControllerSendPin(that: this, pin: pin);
 }
