@@ -7,6 +7,11 @@ use std::net::IpAddr;
 pub(super) enum TargetSelector {
     Alias(String),
     Ip(IpAddr),
+    /// One of the coupled devices, by its certificate fingerprint.
+    Coupled {
+        id: String,
+        name: String,
+    },
 }
 
 impl TargetSelector {
@@ -48,6 +53,14 @@ impl TargetSelector {
     fn matches(&self, device: &StatefulDevice) -> bool {
         match self {
             Self::Alias(alias) => device.device.alias == *alias,
+            // Only HTTPS proves a fingerprint, over HTTP it is merely claimed.
+            Self::Coupled { id, .. } => {
+                device.device.fingerprint == *id
+                    && device
+                        .get_ranked_channels()
+                        .into_iter()
+                        .any(|channel| channel.authenticates())
+            }
             Self::Ip(ip) => device.get_ranked_channels().into_iter().any(|channel| {
                 channel.http().is_some_and(|http| {
                     http.host
@@ -66,6 +79,7 @@ impl std::fmt::Display for TargetSelector {
         match self {
             Self::Alias(alias) => write!(formatter, "alias {alias:?}"),
             Self::Ip(ip) => write!(formatter, "IP address {ip}"),
+            Self::Coupled { name, .. } => write!(formatter, "device {name:?}"),
         }
     }
 }
@@ -166,6 +180,26 @@ mod tests {
                 .resolve(&devices),
             Ok("windows".to_string())
         );
+    }
+
+    #[test]
+    fn resolves_a_coupled_device_only_over_https() {
+        let mut devices = vec![device("Renamed", "windows", "192.168.27.26")];
+        let coupled = TargetSelector::Coupled {
+            id: "windows".to_string(),
+            name: "Laptop".to_string(),
+        };
+
+        assert_eq!(coupled.resolve(&devices), Ok("windows".to_string()));
+
+        let http = DeviceChannel::Http(HttpChannel {
+            host: "192.168.27.26".to_string(),
+            port: 53317,
+            protocol: ProtocolType::Http,
+        });
+        let state = devices[0].channels.drain().next().unwrap().1;
+        devices[0].channels.insert(http, state);
+        assert!(coupled.resolve(&devices).is_err());
     }
 
     #[test]

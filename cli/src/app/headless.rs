@@ -18,14 +18,26 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::sync::mpsc;
 
+///
+/// Returns `false` without sending anything if a [`TargetSelector::Coupled`]
+/// device is not reachable on the local network.
 pub(super) async fn run(
-    mut storage: Repository,
+    storage: &mut Repository,
     target: TargetSelector,
-    payload: Payload,
-) -> anyhow::Result<()> {
+    payload: &Payload,
+) -> anyhow::Result<bool> {
+    let coupled = matches!(target, TargetSelector::Coupled { .. });
     let mut ui = Ui::new();
     let identity = storage.identity.clone();
     let (events_tx, mut events_rx) = mpsc::channel::<AppEvent>(64);
+    let network = match start_network(&identity).await {
+        // Typically another instance owns the port; WebRTC does not need it.
+        Err(error) if coupled => {
+            ui.log_plain(&format!("Cannot use the local network: {error}"));
+            return Ok(false);
+        }
+        network => network?,
+    };
     let Network {
         server,
         server_stop_tx,
@@ -34,7 +46,7 @@ pub(super) async fn run(
         discovery,
         mut discovery_rx,
         discovery_stop_tx,
-    } = start_network(&identity).await?;
+    } = network;
 
     // Probe the destination's address directly when `--to` is an IP.
     let mut known_channels = storage.paired.known_http_channels();
@@ -65,15 +77,18 @@ pub(super) async fn run(
         };
         match event {
             AppEvent::Server(event) => {
-                handle_server_event(&mut ui, &storage, &discovery, &mut send, event)
+                handle_server_event(&mut ui, storage, &discovery, &mut send, event)
             }
             AppEvent::Discovery(event) => {
-                handle_discovery(&mut ui, &mut storage, &discovery, &mut unreachable, event)
+                handle_discovery(&mut ui, storage, &discovery, &mut unreachable, event)
             }
             AppEvent::Tick => render_progress(&mut ui, &mut send),
             AppEvent::Log { category, text } => ui.log(category, &text),
             AppEvent::DiscoveryFinished => {
-                match start_send(&mut ui, &storage, &discovery, &target, &payload, &events_tx) {
+                if coupled && target.resolve(&discovery.devices()).is_err() {
+                    break Ok(false);
+                }
+                match start_send(&mut ui, storage, &discovery, &target, payload, &events_tx) {
                     Ok(state) => send = Some(state),
                     Err(reason) => break Err(anyhow::anyhow!(reason)),
                 }
@@ -105,7 +120,7 @@ pub(super) async fn run(
             }
             AppEvent::SendEnded { success } => {
                 break match success {
-                    true => Ok(()),
+                    true => Ok(true),
                     false => Err(anyhow::anyhow!("Transfer failed")),
                 };
             }

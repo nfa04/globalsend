@@ -18,7 +18,7 @@ This is a multi-language monorepo: a Flutter app on top of a Rust protocol imple
 | `packages/localsend_isolates/` | Dart isolate layer + `flutter_rust_bridge` (FRB) bindings. Owns `rust/` (the Flutter plugin crate `rust_lib_localsend_app`) and `rust_builder/` (cargokit). |
 | `packages/core/`               | Rust crate `localsend`: protocol, HTTP server/client, crypto, WebRTC. No Flutter dependency.                                                                |
 | `packages/typed_isolates/`     | Small standalone package wrapping Dart `Isolate` with typed send/receive channels.                                                                          |
-| `server/`                      | Axum WebSocket signaling server for WebRTC (`/v1/ws`). Deployed separately, see `server/Dockerfile`.                                                        |
+| `server/`                      | Axum WebSocket signaling server for WebRTC (`/v1/ws`, `/v1/rooms`). Deployed separately, see `server/Dockerfile`.                                          |
 | `cli/`                         | Rust CLI crate (`localsend-cli`): interactive terminal client on top of `packages/core` (v2 HTTP + multicast).                                              |
 | `support/scripts/`             | Release/packaging scripts (per-platform builds, MSIX, Inno Setup, FOSS stripping).                                                                          |
 
@@ -130,6 +130,15 @@ UDP is **announce-only**: responses go back over HTTP as a unicast register requ
 The discovery store (`packages/core/src/discovery/store.rs`) dedupes devices by fingerprint. Over plain HTTP a fingerprint is only claimed, so once a device is reached over (pinned) HTTPS it is `verified`: its HTTP channels are dropped and later HTTP observations of that fingerprint are ignored, otherwise anyone could route transfers to a known device through an unpinned HTTP channel.
 
 One socket is bound per interface IPv4 address (`SO_REUSEPORT`/`SO_REUSEADDR` + `IP_MULTICAST_IF`), because a single socket only sends on one interface. Multicast loopback stays on so that instances on one host see each other; own messages are dropped by fingerprint. IPv6 is a LocalSend extension (group `ff12::fd3a:e420`, `DEFAULT_MULTICAST_GROUP_V6`), enabled by setting `group_v6`: one `IPV6_V6ONLY` socket per interface, joined by interface index. `Discovered` carries the source's scope ID (interface index), which link-local IPv6 sources need for the HTTP answer.
+
+### My devices
+
+Coupled devices (`packages/core/src/my_devices/`, shared by app and CLI) are reached with the HTTP protocol when they are on the local network, proven by
+their certificate fingerprint over TLS, and otherwise over WebRTC from any network. Coupling uses a one-time code; each pair then meets in its own
+room on the server (`/v1/rooms`, room ID derived from the pair key). Offers and answers carry an HMAC with that key, so the server cannot tamper with
+them, but it can read them. Core stores nothing; the app and the CLI keep the coupled devices.
+
+`webrtc-sctp` is patched (`packages/vendor/`, see the root `Cargo.toml`), because the original slows to a crawl on networks with loss or jitter.
 
 ### i18n
 

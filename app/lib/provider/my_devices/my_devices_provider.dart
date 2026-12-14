@@ -1,19 +1,25 @@
 import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/my_device.dart';
+import 'package:localsend_app/model/send_mode.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_state.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/persistence_provider.dart';
 import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
+import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/my_devices_lan.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_app/widget/dialogs/my_devices_incoming_dialog.dart';
+import 'package:localsend_isolates/model/device.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:localsend_isolates/rust/api/model.dart' as rust_model;
@@ -28,6 +34,7 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 const _uuid = Uuid();
+const _localTimeout = Duration(seconds: 2);
 final _logger = Logger('MyDevices');
 
 /// Coupled devices and the transfers with them.
@@ -135,6 +142,13 @@ class MyDevicesService extends Notifier<MyDevicesState> {
     await start();
   }
 
+  /// Applies to the next transfer, so the connection to the server is kept.
+  Future<void> setUseLocalNetwork(bool useLocalNetwork) async {
+    final config = state.config.copyWith(useLocalNetwork: useLocalNetwork);
+    state = state.copyWith(config: config);
+    await ref.read(persistenceProvider).setMyDevicesConfig(config);
+  }
+
   /// Adds a freshly coupled device, replacing an earlier coupling with it.
   Future<void> addDevice(RsPeer peer) async {
     await _setDevices([
@@ -157,6 +171,45 @@ class MyDevicesService extends Notifier<MyDevicesState> {
     await _node?.setPeers(peers: _peers());
   }
 
+  /// The device on the local network, or null if it cannot be reached there or local transfer is turned off.
+  Future<Device?> findOnLocalNetwork(String id) async {
+    if (!state.config.useLocalNetwork || state.searching.contains(id)) {
+      return null;
+    }
+
+    state = state.copyWith(searching: {...state.searching, id});
+    try {
+      var device = findLocalDevice(ref.read(nearbyDevicesProvider).devices, id);
+      if (device == null) {
+        await ref.global.dispatchAsync(StartSmartScan());
+        device = findLocalDevice(ref.read(nearbyDevicesProvider).devices, id);
+      }
+      if (device == null) {
+        return null;
+      }
+
+      // Discovered devices are kept until the app closes, this one may be gone.
+      // The pinned client only succeeds if it is still the same device.
+      await ref
+          .read(httpProvider)
+          .pinnedTo(id)
+          .register(
+            protocol: rust_model.ProtocolType.https,
+            ip: device.ip!,
+            port: device.port,
+            payload: ref.read(deviceFullInfoProvider).toRegisterDto(),
+          )
+          .timeout(_localTimeout);
+      return device;
+    } catch (e) {
+      _logger.info('Not reachable on the local network: $e');
+      return null;
+    } finally {
+      state = state.copyWith(searching: {...state.searching}..remove(id));
+    }
+  }
+
+  /// Sends over WebRTC.
   Future<void> send(MyDevice device, List<CrossFile> files) async {
     final node = _node;
     if (node == null || files.isEmpty) {
@@ -268,7 +321,23 @@ class MyDevicesService extends Notifier<MyDevicesState> {
           RsSessionResult_Failed(:final error) => (DeviceTransferStatus.failed, error),
         };
         state = state.updateTransfer(sessionId, (t) => t.end(status, error));
+        _clearSentSelection(sessionId);
         _release(sessionId);
+    }
+  }
+
+  /// Like the Send tab, the selection is cleared once it has been sent in [SendMode.single].
+  void _clearSentSelection(String sessionId) {
+    final sent = _outgoing[sessionId]?.values;
+    final transfer = state.transfer(sessionId);
+    if (sent == null || transfer == null || transfer.status != DeviceTransferStatus.finished) {
+      return;
+    }
+
+    // The user may have selected other files in the meantime.
+    final unchanged = const IterableEquality<CrossFile>().equals(sent, ref.read(selectedSendingFilesProvider));
+    if (unchanged && transfer.files.values.every((f) => f.error == null) && ref.read(settingsProvider).sendMode == SendMode.single) {
+      ref.redux(selectedSendingFilesProvider).dispatch(ClearSelectionAction());
     }
   }
 

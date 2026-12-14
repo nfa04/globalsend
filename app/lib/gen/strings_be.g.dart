@@ -1369,7 +1369,8 @@ class _Translations$dialogs$localNetworkUnauthorized$be extends Translations$dia
   @override
   String get title => _root.dialogs.noPermission.title;
   @override
-  String get description => 'GlobalSend не можа знайсці іншыя прылады, не маючы дазволу на сканіраванне лакальнай сеткі. Дайце гэты дазвол у наладах.';
+  String get description =>
+      'GlobalSend не можа знайсці іншыя прылады, не маючы дазволу на сканіраванне лакальнай сеткі. Дайце гэты дазвол у наладах.';
   @override
   String get gotoSettings => 'Налады';
 }

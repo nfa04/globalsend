@@ -3,9 +3,9 @@
 use crate::config::state::AppState;
 use crate::util::proxy::TrustedProxies;
 use localsend::model::transfer::{FileContent, FileDto};
-use localsend::my_devices::node::{Node, NodeConfig, NodeEvent, SaveTarget, SessionResult};
-use localsend::my_devices::pairing::{join, Invite};
 use localsend::my_devices::Peer;
+use localsend::my_devices::node::{Node, NodeConfig, NodeEvent, SaveTarget, SessionResult};
+use localsend::my_devices::pairing::{Invite, join};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -129,7 +129,7 @@ async fn receive(device: &mut Device, directory: Option<&Path>) -> Outcome {
                 return Outcome {
                     result,
                     file_errors,
-                }
+                };
             }
             _ => {}
         }

@@ -137,6 +137,9 @@ class MyDevicesState {
   final Set<String> online;
 
   final bool serverConnected;
+
+  /// IDs of the devices that are being looked for on the local network.
+  final Set<String> searching;
   final String? serverError;
 
   /// Newest first.
@@ -147,6 +150,7 @@ class MyDevicesState {
     required this.config,
     this.online = const {},
     this.serverConnected = false,
+    this.searching = const {},
     this.serverError,
     this.transfers = const [],
   });
@@ -173,6 +177,7 @@ class MyDevicesState {
     MyDevicesConfig? config,
     Set<String>? online,
     bool? serverConnected,
+    Set<String>? searching,
     String? Function()? serverError,
     List<DeviceTransfer>? transfers,
   }) {
@@ -181,6 +186,7 @@ class MyDevicesState {
       config: config ?? this.config,
       online: online ?? this.online,
       serverConnected: serverConnected ?? this.serverConnected,
+      searching: searching ?? this.searching,
       serverError: serverError != null ? serverError() : this.serverError,
       transfers: transfers ?? this.transfers,
     );

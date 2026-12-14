@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
+import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -21,6 +22,7 @@ import 'package:localsend_app/provider/receive_history_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/my_devices_lan.dart';
 import 'package:localsend_app/util/native/directories.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
@@ -91,6 +93,12 @@ class ReceiveController {
         ? null
         : server.ref.read(favoritesProvider).firstWhereOrNull((e) => e.fingerprint == senderFingerprint);
 
+    final senderMyDevice = findLocalSender(
+      server.ref.read(myDevicesProvider).devices,
+      https: server.getState().https,
+      fingerprint: senderFingerprint,
+    );
+
     _logger.info('Session Id: $sessionId');
     _logger.info('Destination Directory: $destinationDir');
 
@@ -100,7 +108,7 @@ class ReceiveController {
           sessionId: sessionId,
           status: SessionStatus.waiting,
           sender: event.info.toDevice(event.ip, withChannel: false).copyWith(fingerprint: senderFingerprint ?? ''),
-          senderAlias: senderFavorite?.alias ?? event.info.alias,
+          senderAlias: senderMyDevice?.name ?? senderFavorite?.alias ?? event.info.alias,
           files: {
             for (final file in files.values)
               file.id: ReceivingFile(
@@ -132,6 +140,9 @@ class ReceiveController {
     bool quickSave = settings.quickSave && server.getState().session?.isMessageRequest != true;
     final quickSaveFromFavorites = settings.quickSaveFromFavorites && server.getState().session?.isMessageRequest != true;
     if (quickSaveFromFavorites && senderFavorite != null) {
+      quickSave = true;
+    }
+    if (senderMyDevice != null && senderMyDevice.autoAccept && server.getState().session?.isMessageRequest != true) {
       quickSave = true;
     }
     if (server.getState().webUpload && settings.receiveViaLinkAutoAccept && server.getState().session?.isMessageRequest != true) {
@@ -421,6 +432,14 @@ class ReceiveController {
         if (isFavorite) {
           quickSave = true;
         }
+      }
+      final senderMyDevice = findLocalSender(
+        server.ref.read(myDevicesProvider).devices,
+        https: server.getState().https,
+        fingerprint: session.sender.fingerprint,
+      );
+      if (senderMyDevice != null && senderMyDevice.autoAccept && !hasError && server.getState().session?.isMessageRequest != true) {
+        quickSave = true;
       }
       if (quickSave) {
         // close the session **after** the response has been sent

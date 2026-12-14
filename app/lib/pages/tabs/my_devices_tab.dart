@@ -5,7 +5,10 @@ import 'package:localsend_app/model/persistence/my_device.dart';
 import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_state.dart';
+import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
+import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+import 'package:localsend_app/util/my_devices_lan.dart';
 import 'package:localsend_app/util/ui/snackbar.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
@@ -14,6 +17,7 @@ import 'package:localsend_app/widget/dialogs/my_devices_edit_dialog.dart';
 import 'package:localsend_app/widget/dialogs/my_devices_invite_dialog.dart';
 import 'package:localsend_app/widget/dialogs/my_devices_join_dialog.dart';
 import 'package:localsend_app/widget/responsive_list_view.dart';
+import 'package:localsend_app/widget/selected_files_card.dart';
 import 'package:localsend_isolates/util/file_size_helper.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 
@@ -27,15 +31,26 @@ class MyDevicesTab extends StatelessWidget {
     }
 
     final files = ref.read(selectedSendingFilesProvider);
-    if (files.isNotEmpty) {
-      await ref.notifier(myDevicesProvider).send(device, files);
+    if (files.isEmpty || ref.read(myDevicesProvider).searching.contains(device.id)) {
+      return;
+    }
+
+    final service = ref.notifier(myDevicesProvider);
+    final localDevice = await service.findOnLocalNetwork(device.id);
+    if (localDevice != null) {
+      await ref.notifier(sendProvider).startSession(target: localDevice, files: files, background: false);
+    } else if (ref.read(myDevicesProvider).online.contains(device.id)) {
+      await service.send(device, files);
+    } else if (context.mounted) {
+      context.showSnackBar(t.myDevicesTab.deviceOffline(name: device.name));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch(myDevicesProvider);
-    final selectedCount = context.watch(selectedSendingFilesProvider.select((files) => files.length));
+    final selectedFiles = context.watch(selectedSendingFilesProvider);
+    final nearby = context.watch(nearbyDevicesProvider.select((state) => state.devices));
     final theme = Theme.of(context);
 
     return ResponsiveListView(
@@ -77,38 +92,78 @@ class MyDevicesTab extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
+        SwitchListTile(
+          title: Text(t.myDevicesTab.useLocalNetwork),
+          subtitle: Text(t.myDevicesTab.useLocalNetworkHint),
+          value: state.config.useLocalNetwork,
+          onChanged: (value) async => context.ref.notifier(myDevicesProvider).setUseLocalNetwork(value),
+        ),
+        const SizedBox(height: 10),
+        if (selectedFiles.isNotEmpty)
+          SelectedFilesCard(files: selectedFiles, pickerOptions: pickerOptions, margin: const EdgeInsets.only(bottom: 10)),
         if (state.devices.isEmpty)
           Text(t.myDevicesTab.empty, textAlign: TextAlign.center)
         else
           Text(
-            selectedCount == 0 ? t.myDevicesTab.tapToPick : t.myDevicesTab.tapToSend(n: selectedCount),
+            selectedFiles.isEmpty ? t.myDevicesTab.tapToPick : t.myDevicesTab.tapToSend(n: selectedFiles.length),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),
         const SizedBox(height: 10),
         for (final device in state.devices)
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.devices, color: state.online.contains(device.id) ? theme.colorScheme.primary : theme.disabledColor),
-              title: Text(device.name),
-              subtitle: Text(state.online.contains(device.id) ? t.general.online : t.general.offline),
-              onTap: state.online.contains(device.id)
-                  ? () async => _sendTo(context, device)
-                  : () => context.showSnackBar(t.myDevicesTab.deviceOffline(name: device.name)),
-              trailing: IconButton(
-                tooltip: t.general.edit,
-                onPressed: () async => showDialog(
-                  context: context,
-                  builder: (_) => MyDevicesEditDialog(device: device),
-                ),
-                icon: const Icon(Icons.more_vert),
-              ),
-            ),
+          _DeviceTile(
+            device: device,
+            local: state.config.useLocalNetwork && findLocalDevice(nearby, device.id) != null,
+            online: state.online.contains(device.id),
+            searching: state.searching.contains(device.id),
+            onTap: () async => _sendTo(context, device),
           ),
         if (state.transfers.isNotEmpty) const SizedBox(height: 20),
         for (final transfer in state.transfers) _TransferCard(transfer: transfer),
       ],
+    );
+  }
+}
+
+class _DeviceTile extends StatelessWidget {
+  final MyDevice device;
+
+  /// Discovered on the local network.
+  final bool local;
+
+  /// Connected to the server.
+  final bool online;
+
+  final bool searching;
+  final VoidCallback onTap;
+
+  const _DeviceTile({required this.device, required this.local, required this.online, required this.searching, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.devices, color: local || online ? theme.colorScheme.primary : theme.disabledColor),
+        title: Text(device.name),
+        subtitle: Text(switch (null) {
+          _ when searching => t.myDevicesTab.connecting,
+          _ when local => t.myDevicesTab.localNetwork,
+          _ when online => t.general.online,
+          _ => t.general.offline,
+        }),
+        // An offline device is still looked for on the local network.
+        onTap: onTap,
+        trailing: IconButton(
+          tooltip: t.general.edit,
+          onPressed: () async => showDialog(
+            context: context,
+            builder: (_) => MyDevicesEditDialog(device: device),
+          ),
+          icon: const Icon(Icons.more_vert),
+        ),
+      ),
     );
   }
 }

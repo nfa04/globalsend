@@ -41,16 +41,20 @@ class MyDevicesConfig with MyDevicesConfigMappable {
   final String turnUsername;
   final String turnPassword;
 
+  /// Whether a device on the same network is sent to directly instead of over WebRTC.
+  final bool useLocalNetwork;
+
   const MyDevicesConfig({
     this.server = '',
     this.stunUrl = 'stun:stun.localsend.org:3478',
     this.turnUrl = '',
     this.turnUsername = '',
     this.turnPassword = '',
+    this.useLocalNetwork = true,
   });
 
   static const fromJson = MyDevicesConfigMapper.fromJson;
 
   @override
-  String toString() => 'MyDevicesConfig(server: $server, stunUrl: $stunUrl, turnUrl: $turnUrl)';
+  String toString() => 'MyDevicesConfig(server: $server, stunUrl: $stunUrl, turnUrl: $turnUrl, useLocalNetwork: $useLocalNetwork)';
 }

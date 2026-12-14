@@ -4,12 +4,12 @@
 //! joins the room derived from it, and both derive their shared key once the
 //! inviting user confirms.
 
+use super::Peer;
 use super::keys::{derive, open, random_secret, seal};
 use super::socket::RoomSocket;
-use super::Peer;
 use crate::util::base64;
 use crate::webrtc::rooms::{RoomClientMessage, RoomServerMessage};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::{Context, Result, anyhow, bail};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
-import 'package:localsend_app/model/persistence/my_device.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
@@ -42,14 +41,17 @@ class _MyDevicesConfigDialogState extends State<MyDevicesConfigDialog> with Refe
   }
 
   Future<void> _save() async {
-    final config = MyDevicesConfig(
-      server: _server.text.trim(),
-      stunUrl: _stunUrl.text.trim(),
-      turnUrl: _turnUrl.text.trim(),
-      turnUsername: _turnUsername.text.trim(),
-      turnPassword: _turnPassword.text,
-    );
     final service = ref.notifier(myDevicesProvider);
+    final config = ref
+        .read(myDevicesProvider)
+        .config
+        .copyWith(
+          server: _server.text.trim(),
+          stunUrl: _stunUrl.text.trim(),
+          turnUrl: _turnUrl.text.trim(),
+          turnUsername: _turnUsername.text.trim(),
+          turnPassword: _turnPassword.text,
+        );
     context.pop();
     await service.setConfig(config);
   }

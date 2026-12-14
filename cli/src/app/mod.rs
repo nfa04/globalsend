@@ -127,15 +127,26 @@ pub async fn run(args: Args) -> anyhow::Result<()> {
             );
         }
     }
-    let storage = storage::Repository::load(&args)?;
-    // A name of one of the coupled devices goes over WebRTC, not the LAN.
+    let mut storage = storage::Repository::load(&args)?;
+    // A coupled device is reached over the local network if it is there,
+    // otherwise over WebRTC.
     if let Some(TargetSelector::Alias(name)) = &target
         && let Some(device) = storage.my_devices.find(name)?.cloned()
     {
+        let local = TargetSelector::Coupled {
+            id: device.id.clone(),
+            name: device.name.clone(),
+        };
+        if headless::run(&mut storage, local, &payload).await? {
+            return Ok(());
+        }
         return my_devices::send(storage, device, payload).await;
     }
     match (target, payload) {
-        (Some(target), payload) => headless::run(storage, target, payload).await,
+        (Some(target), payload) => {
+            headless::run(&mut storage, target, &payload).await?;
+            Ok(())
+        }
         (None, Payload::Files(preselected)) => run_interactive(storage, preselected).await,
         // clap only accepts `--text` together with `--to`.
         (None, Payload::Text(_)) => unreachable!("--text requires --to"),

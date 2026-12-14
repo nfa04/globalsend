@@ -6,6 +6,8 @@ members = [
     "packages/localsend_isolates/rust",
     "server",
 ]
+# Patched third-party crates, not ours to test or lint.
+exclude = ["packages/vendor"]
 
 # Profiles are only honored in the workspace root manifest.
 
@@ -20,3 +22,8 @@ opt-level = 2
 
 [profile.dev.package.num-bigint-dig]
 opt-level = 2
+
+# webrtc-rs slows to a crawl on lossy or jittery networks such as Wi-Fi.
+# The copy backs off less and recovers sooner; changes are marked "GlobalSend".
+[patch.crates-io]
+webrtc-sctp = { path = "packages/vendor/webrtc-sctp" }

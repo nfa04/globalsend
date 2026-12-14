@@ -194,6 +194,13 @@ class MyDevicesConfigMapper extends ClassMapperBase<MyDevicesConfig> {
     opt: true,
     def: '',
   );
+  static bool _$useLocalNetwork(MyDevicesConfig v) => v.useLocalNetwork;
+  static const Field<MyDevicesConfig, bool> _f$useLocalNetwork = Field(
+    'useLocalNetwork',
+    _$useLocalNetwork,
+    opt: true,
+    def: true,
+  );
 
   @override
   final MappableFields<MyDevicesConfig> fields = const {
@@ -202,6 +209,7 @@ class MyDevicesConfigMapper extends ClassMapperBase<MyDevicesConfig> {
     #turnUrl: _f$turnUrl,
     #turnUsername: _f$turnUsername,
     #turnPassword: _f$turnPassword,
+    #useLocalNetwork: _f$useLocalNetwork,
   };
 
   static MyDevicesConfig _instantiate(DecodingData data) {
@@ -211,6 +219,7 @@ class MyDevicesConfigMapper extends ClassMapperBase<MyDevicesConfig> {
       turnUrl: data.dec(_f$turnUrl),
       turnUsername: data.dec(_f$turnUsername),
       turnPassword: data.dec(_f$turnPassword),
+      useLocalNetwork: data.dec(_f$useLocalNetwork),
     );
   }
 
@@ -282,6 +291,7 @@ abstract class MyDevicesConfigCopyWith<$R, $In extends MyDevicesConfig, $Out>
     String? turnUrl,
     String? turnUsername,
     String? turnPassword,
+    bool? useLocalNetwork,
   });
   MyDevicesConfigCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -303,6 +313,7 @@ class _MyDevicesConfigCopyWithImpl<$R, $Out>
     String? turnUrl,
     String? turnUsername,
     String? turnPassword,
+    bool? useLocalNetwork,
   }) => $apply(
     FieldCopyWithData({
       if (server != null) #server: server,
@@ -310,6 +321,7 @@ class _MyDevicesConfigCopyWithImpl<$R, $Out>
       if (turnUrl != null) #turnUrl: turnUrl,
       if (turnUsername != null) #turnUsername: turnUsername,
       if (turnPassword != null) #turnPassword: turnPassword,
+      if (useLocalNetwork != null) #useLocalNetwork: useLocalNetwork,
     }),
   );
   @override
@@ -319,6 +331,7 @@ class _MyDevicesConfigCopyWithImpl<$R, $Out>
     turnUrl: data.get(#turnUrl, or: $value.turnUrl),
     turnUsername: data.get(#turnUsername, or: $value.turnUsername),
     turnPassword: data.get(#turnPassword, or: $value.turnPassword),
+    useLocalNetwork: data.get(#useLocalNetwork, or: $value.useLocalNetwork),
   );
 
   @override

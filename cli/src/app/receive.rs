@@ -211,7 +211,13 @@ impl App {
                     fingerprint: sender_fingerprint.unwrap_or_else(|| info.fingerprint.clone()),
                 };
 
-                if verified && self.storage.paired.contains(&sender.fingerprint) {
+                let auto_accept = self.storage.paired.contains(&sender.fingerprint)
+                    || self
+                        .storage
+                        .my_devices
+                        .get(&sender.fingerprint)
+                        .is_some_and(|device| device.auto_accept);
+                if verified && auto_accept {
                     let ids: HashSet<String> = files.keys().cloned().collect();
                     if decision_tx
                         .send(PrepareUploadDecisionV2::Accept(ids))

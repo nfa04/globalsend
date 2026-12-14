@@ -284,6 +284,15 @@ class Translations$myDevicesTab$en {
   /// en: 'Code of the other device'
   String get codeHint => 'Code of the other device';
 
+  /// en: 'Local network'
+  String get localNetwork => 'Local network';
+
+  /// en: 'Use local network'
+  String get useLocalNetwork => 'Use local network';
+
+  /// en: 'Devices on the same network are sent to directly. Turn off to always use WebRTC.'
+  String get useLocalNetworkHint => 'Devices on the same network are sent to directly. Turn off to always use WebRTC.';
+
   /// en: 'On your other device, choose "Enter code" and scan or paste this code. It works once and expires after 10 minutes. Only share it with your own devices.'
   String get showCodeHint =>
       'On your other device, choose "Enter code" and scan or paste this code. It works once and expires after 10 minutes. Only share it with your own devices.';
