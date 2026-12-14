@@ -61,20 +61,19 @@ final sendTabVmProvider = ViewProvider((ref) {
   final sendMode = ref.watch(settingsProvider.select((s) => s.sendMode));
   final selectedFiles = ref.watch(selectedSendingFilesProvider);
   final localIps = ref.watch(localIpProvider).localIps;
-  final nearbyDevices = ref.watch(nearbyDevicesProvider).allDevices.values;
+  final networkDevices = ref.watch(nearbyDevicesProvider).allDevices;
   final favoriteDevices = ref.watch(favoritesProvider);
   final nearby = ref.watch(nearbyConnectionProvider);
-  final reachable = ref.watch(nearbyDevicesProvider).allDevices.keys.toSet();
 
   return SendTabVm(
     sendMode: sendMode,
     selectedFiles: selectedFiles,
     localIps: localIps,
-    nearbyDevices: nearbyDevices,
+    nearbyDevices: networkDevices.values,
     favoriteDevices: favoriteDevices,
     bluetoothDevices: [
       for (final peer in nearby.peers.values)
-        if (!reachable.contains(peer.fingerprint)) peer.toDevice(),
+        if (!networkDevices.containsKey(peer.fingerprint)) peer.toDevice(),
     ],
     connection: nearby.connection,
     onTapAddress: (context) async {
