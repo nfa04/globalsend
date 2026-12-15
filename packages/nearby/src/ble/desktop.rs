@@ -11,7 +11,7 @@ use ble_peripheral_rust::{Peripheral as LocalPeripheral, PeripheralImpl};
 use btleplug::api::{Central, CentralEvent, Manager as _, Peripheral as _, ScanFilter, WriteType};
 use btleplug::platform::{Adapter, Manager, Peripheral, PeripheralId};
 use futures_util::StreamExt;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
@@ -89,35 +89,49 @@ async fn scan(hub: Hub, writers: Writers, status: &watch::Sender<Status>) -> btl
         .await?;
     status.send_modify(|status| status.scanning = true);
 
-    // Devices which are connected or being connected.
-    let busy = Arc::new(Mutex::new(HashSet::<PeripheralId>::new()));
+    // Devices which are connected or being connected, mapped to a connection generation.
+    let busy = Arc::new(Mutex::new(HashMap::<String, u64>::new()));
+    let mut next_gen: u64 = 0;
     while let Some(event) = events.next().await {
         let id = match event {
             CentralEvent::DeviceDiscovered(id) | CentralEvent::DeviceUpdated(id) => id,
             CentralEvent::ServicesAdvertisement { id, .. } => id,
             CentralEvent::DeviceDisconnected(id) => {
-                writers.lock().unwrap().remove(&id.to_string());
-                hub.central_closed(&id.to_string());
-                busy.lock().unwrap().remove(&id);
+                let id_str = id.to_string();
+                writers.lock().unwrap().remove(&id_str);
+                hub.central_closed(&id_str);
+                busy.lock().unwrap().remove(&id_str);
                 continue;
             }
             _ => continue,
         };
-        if busy.lock().unwrap().contains(&id) || !is_ours(&adapter, &id).await {
+        let id_str = id.to_string();
+        if busy.lock().unwrap().contains_key(&id_str) || !is_ours(&adapter, &id).await {
             continue;
         }
-        busy.lock().unwrap().insert(id.clone());
+        next_gen += 1;
+        let generation = next_gen;
+        {
+            let mut guard = busy.lock().unwrap();
+            if guard.contains_key(&id_str) {
+                continue;
+            }
+            guard.insert(id_str.clone(), generation);
+        }
         let (adapter, hub, writers, busy) =
             (adapter.clone(), hub.clone(), writers.clone(), busy.clone());
         tokio::spawn(async move {
-            if let Err(e) = connect(&adapter, &id, hub, writers).await {
+            if let Err(e) = connect(&adapter, &id, generation, &hub, &writers, &busy).await {
                 tracing::debug!("Could not connect to a nearby device: {e}");
                 if let Ok(device) = adapter.peripheral(&id).await {
                     let _ = device.disconnect().await;
                 }
                 // Not again right away.
                 tokio::time::sleep(RETRY_AFTER).await;
-                busy.lock().unwrap().remove(&id);
+                let mut guard = busy.lock().unwrap();
+                if guard.get(&id_str) == Some(&generation) {
+                    guard.remove(&id_str);
+                }
             }
         });
     }
@@ -134,8 +148,10 @@ async fn is_ours(adapter: &Adapter, id: &PeripheralId) -> bool {
 async fn connect(
     adapter: &Adapter,
     id: &PeripheralId,
-    hub: Hub,
-    writers: Writers,
+    generation: u64,
+    hub: &Hub,
+    writers: &Writers,
+    busy: &Arc<Mutex<HashMap<String, u64>>>,
 ) -> btleplug::Result<()> {
     let timeout = |_| btleplug::Error::TimedOut(TIMEOUT);
     let device = adapter.peripheral(id).await?;
@@ -163,15 +179,27 @@ async fn connect(
         .map_err(timeout)??;
 
     let id = id.to_string();
+    if busy.lock().unwrap().get(&id) != Some(&generation) {
+        return Err(btleplug::Error::NotConnected);
+    }
     // Three bytes of a packet are taken by the protocol.
     let max_packet = usize::from(device.mtu().max(23)) - 3;
     writers.lock().unwrap().insert(id.clone(), (device, write));
     hub.central_opened(&id, max_packet);
+    let hub = hub.clone();
+    let writers = writers.clone();
+    let busy = busy.clone();
     tokio::spawn(async move {
         while let Some(notification) = notifications.next().await {
             if notification.uuid == FROM_PERIPHERAL_UUID {
                 hub.central_received(&id, notification.value);
             }
+        }
+        let mut guard = busy.lock().unwrap();
+        if guard.get(&id) == Some(&generation) {
+            guard.remove(&id);
+            writers.lock().unwrap().remove(&id);
+            hub.central_closed(&id);
         }
     });
     Ok(())

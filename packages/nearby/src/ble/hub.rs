@@ -20,10 +20,13 @@ pub enum Command {
     },
 }
 
+const MAX_LINKS: usize = 16;
+const INCOMING_CAPACITY: usize = 64;
+
 #[derive(Default)]
 struct Links {
-    centrals: HashMap<String, mpsc::UnboundedSender<Vec<u8>>>,
-    peripherals: HashMap<String, mpsc::UnboundedSender<Vec<u8>>>,
+    centrals: HashMap<String, mpsc::Sender<Vec<u8>>>,
+    peripherals: HashMap<String, mpsc::Sender<Vec<u8>>>,
 }
 
 #[derive(Clone)]
@@ -56,48 +59,62 @@ impl Hub {
 
     /// This device connected to the peripheral `id`.
     pub fn central_opened(&self, id: &str, max_packet: usize) {
+        let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
+        if !open.centrals.contains_key(id) && open.centrals.len() >= MAX_LINKS {
+            return;
+        }
         let incoming = self.open(id, Role::Central, max_packet);
-        self.open
-            .lock()
-            .unwrap()
-            .centrals
-            .insert(id.to_owned(), incoming);
+        open.centrals.insert(id.to_owned(), incoming);
     }
 
     pub fn central_received(&self, id: &str, data: Vec<u8>) {
-        if let Some(link) = self.open.lock().unwrap().centrals.get(id) {
-            let _ = link.send(data);
+        if let Some(link) = self
+            .open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .centrals
+            .get(id)
+        {
+            let _ = link.try_send(data);
         }
     }
 
     pub fn central_closed(&self, id: &str) {
-        self.open.lock().unwrap().centrals.remove(id);
+        self.open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .centrals
+            .remove(id);
     }
 
     /// The central `client` wrote to this device.
     pub fn peripheral_received(&self, client: &str, data: Vec<u8>) {
+        let mut open = self.open.lock().unwrap_or_else(|e| e.into_inner());
         if starts_handshake(&data) {
+            if !open.peripherals.contains_key(client) && open.peripherals.len() >= MAX_LINKS {
+                return;
+            }
             let incoming = self.open(client, Role::Peripheral, 0);
-            let _ = incoming.send(data);
-            self.open
-                .lock()
-                .unwrap()
-                .peripherals
-                .insert(client.to_owned(), incoming);
-        } else if let Some(link) = self.open.lock().unwrap().peripherals.get(client) {
-            let _ = link.send(data);
+            let _ = incoming.try_send(data);
+            open.peripherals.insert(client.to_owned(), incoming);
+        } else if let Some(link) = open.peripherals.get(client) {
+            let _ = link.try_send(data);
         }
     }
 
     pub fn peripheral_closed(&self, client: &str) {
-        self.open.lock().unwrap().peripherals.remove(client);
+        self.open
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .peripherals
+            .remove(client);
     }
 
     /// The centrals which currently have a link.
     pub fn clients(&self) -> Vec<String> {
         self.open
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .peripherals
             .keys()
             .cloned()
@@ -106,11 +123,11 @@ impl Hub {
 
     /// Bluetooth was turned off.
     pub fn close_all(&self) {
-        *self.open.lock().unwrap() = Links::default();
+        *self.open.lock().unwrap_or_else(|e| e.into_inner()) = Links::default();
     }
 
-    fn open(&self, id: &str, role: Role, max_packet: usize) -> mpsc::UnboundedSender<Vec<u8>> {
-        let (incoming_tx, incoming) = mpsc::unbounded_channel();
+    fn open(&self, id: &str, role: Role, max_packet: usize) -> mpsc::Sender<Vec<u8>> {
+        let (incoming_tx, incoming) = mpsc::channel(INCOMING_CAPACITY);
         let (outgoing, mut outgoing_rx) = mpsc::channel::<Packet>(1);
         let commands = self.commands.clone();
         let id = id.to_owned();

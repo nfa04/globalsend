@@ -45,7 +45,7 @@ pub struct RawLink {
     pub role: Role,
     /// The largest packet, only known to the central.
     pub max_packet: usize,
-    pub incoming: mpsc::UnboundedReceiver<Vec<u8>>,
+    pub incoming: mpsc::Receiver<Vec<u8>>,
     pub outgoing: mpsc::Sender<Packet>,
 }
 
@@ -153,7 +153,7 @@ pub struct Receiver {
     direction: u8,
     last: u64,
     framing: Framing,
-    incoming: mpsc::UnboundedReceiver<Vec<u8>>,
+    incoming: mpsc::Receiver<Vec<u8>>,
 }
 
 impl Receiver {

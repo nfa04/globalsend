@@ -66,6 +66,10 @@ pub async fn create_my_devices_invite(
     })
 }
 
+fn lock_unpoisoned<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 impl RsInvite {
     #[frb(sync)]
     pub fn code(&self) -> String {
@@ -74,10 +78,7 @@ impl RsInvite {
 
     /// Waits for a device to use the code. Can only be called once.
     pub async fn wait(&self, cancel_token: &RsCancellationToken) -> anyhow::Result<RsJoinRequest> {
-        let invite = self
-            .inner
-            .lock()
-            .unwrap()
+        let invite = lock_unpoisoned(&self.inner)
             .take()
             .ok_or_else(|| anyhow::anyhow!("The code was already used"))?;
         let request = tokio::select! {
@@ -104,9 +105,7 @@ impl RsJoinRequest {
     }
 
     fn take(&self) -> anyhow::Result<JoinRequest> {
-        self.inner
-            .lock()
-            .unwrap()
+        lock_unpoisoned(&self.inner)
             .take()
             .ok_or_else(|| anyhow::anyhow!("Already answered"))
     }
@@ -241,7 +240,7 @@ pub async fn start_my_devices(
 impl RsMyDevices {
     /// Runs until [RsMyDevices::shutdown]. Can only be called once.
     pub async fn listen(&self, sink: StreamSink<RsMyDevicesEvent>) {
-        let Some(mut events) = self.events.lock().unwrap().take() else {
+        let Some(mut events) = lock_unpoisoned(&self.events).take() else {
             return;
         };
         while let Some(event) = events.recv().await {
@@ -265,10 +264,7 @@ impl RsMyDevices {
                 files,
                 decision,
             } => {
-                self.decisions
-                    .lock()
-                    .unwrap()
-                    .insert(session_id.clone(), decision);
+                lock_unpoisoned(&self.decisions).insert(session_id.clone(), decision);
                 RsMyDevicesEvent::Incoming {
                     session_id,
                     peer_id,
@@ -280,10 +276,7 @@ impl RsMyDevices {
                 file_id,
                 target,
             } => {
-                self.targets
-                    .lock()
-                    .unwrap()
-                    .insert((session_id.clone(), file_id.clone()), target);
+                lock_unpoisoned(&self.targets).insert((session_id.clone(), file_id.clone()), target);
                 RsMyDevicesEvent::FileIncoming {
                     session_id,
                     file_id,
@@ -294,9 +287,7 @@ impl RsMyDevices {
                 file_id,
                 content,
             } => {
-                self.contents
-                    .lock()
-                    .unwrap()
+                lock_unpoisoned(&self.contents)
                     .insert((session_id.clone(), file_id.clone()), content);
                 RsMyDevicesEvent::FileRequested {
                     session_id,
@@ -329,15 +320,9 @@ impl RsMyDevices {
                 error,
             },
             NodeEvent::SessionEnded { session_id, result } => {
-                self.decisions.lock().unwrap().remove(&session_id);
-                self.targets
-                    .lock()
-                    .unwrap()
-                    .retain(|(session, _), _| *session != session_id);
-                self.contents
-                    .lock()
-                    .unwrap()
-                    .retain(|(session, _), _| *session != session_id);
+                lock_unpoisoned(&self.decisions).remove(&session_id);
+                lock_unpoisoned(&self.targets).retain(|(session, _), _| *session != session_id);
+                lock_unpoisoned(&self.contents).retain(|(session, _), _| *session != session_id);
                 RsMyDevicesEvent::SessionEnded {
                     session_id,
                     result: match result {
@@ -352,7 +337,7 @@ impl RsMyDevices {
     }
 
     pub fn set_peers(&self, peers: Vec<RsPeer>) {
-        if let Some(node) = self.node.lock().unwrap().as_ref() {
+        if let Some(node) = lock_unpoisoned(&self.node).as_ref() {
             node.set_peers(peers.into_iter().map(Peer::from).collect());
         }
     }
@@ -364,7 +349,7 @@ impl RsMyDevices {
         peer_id: String,
         files: Vec<FileDto>,
     ) -> anyhow::Result<()> {
-        let node = self.node.lock().unwrap();
+        let node = lock_unpoisoned(&self.node);
         let node = node
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("Already stopped"))?;
@@ -373,14 +358,14 @@ impl RsMyDevices {
     }
 
     pub fn cancel(&self, session_id: String) {
-        if let Some(node) = self.node.lock().unwrap().as_ref() {
+        if let Some(node) = lock_unpoisoned(&self.node).as_ref() {
             node.cancel(&session_id);
         }
     }
 
     /// `None` declines.
     pub fn respond_incoming(&self, session_id: String, accepted: Option<Vec<String>>) {
-        if let Some(decision) = self.decisions.lock().unwrap().remove(&session_id) {
+        if let Some(decision) = lock_unpoisoned(&self.decisions).remove(&session_id) {
             let _ = decision.send(accepted);
         }
     }
@@ -393,14 +378,14 @@ impl RsMyDevices {
         file_descriptor: Option<i32>,
         error: Option<String>,
     ) {
-        let Some(target) = self.targets.lock().unwrap().remove(&(session_id, file_id)) else {
+        let Some(target) = lock_unpoisoned(&self.targets).remove(&(session_id, file_id)) else {
             return;
         };
         let result = match (path, file_descriptor, error) {
             (_, _, Some(error)) => Err(error),
             (Some(path), None, None) => Ok(SaveTarget::Path(path.into())),
             #[cfg(target_os = "android")]
-            (None, Some(fd), None) => Ok(SaveTarget::Fd(fd)),
+            (None, Some(fd), None) if fd >= 0 => Ok(SaveTarget::Fd(fd)),
             _ => Err("Exactly one destination must be provided".to_owned()),
         };
         let _ = target.send(result);
@@ -415,14 +400,14 @@ impl RsMyDevices {
         bytes: Option<Vec<u8>>,
         error: Option<String>,
     ) {
-        let Some(content) = self.contents.lock().unwrap().remove(&(session_id, file_id)) else {
+        let Some(content) = lock_unpoisoned(&self.contents).remove(&(session_id, file_id)) else {
             return;
         };
         let result = match (path, file_descriptor, bytes, error) {
             (_, _, _, Some(error)) => Err(error),
             (Some(path), None, None, None) => Ok(FileContent::Path(path.into())),
             #[cfg(target_os = "android")]
-            (None, Some(fd), None, None) => Ok(FileContent::Fd(fd)),
+            (None, Some(fd), None, None) if fd >= 0 => Ok(FileContent::Fd(fd)),
             (None, None, Some(bytes), None) => {
                 let (tx, rx) = mpsc::channel(1);
                 // Cannot fail: the channel is empty and holds one item.
@@ -435,6 +420,6 @@ impl RsMyDevices {
     }
 
     pub fn shutdown(&self) {
-        self.node.lock().unwrap().take();
+        lock_unpoisoned(&self.node).take();
     }
 }

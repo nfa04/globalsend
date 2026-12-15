@@ -7,6 +7,7 @@ edition = "2021"
 anyhow = "1.0.104"
 base64 = "0.23.0"
 bytes = "1.12.1"
+chacha20poly1305 = { version = "0.10", optional = true }
 ed25519-dalek = { version = "3.0.0", features = ["pem", "rand_core"], optional = true }
 flate2 = { version = "1.1.9", optional = true }
 form_urlencoded = { version = "1.2.2", optional = true }
@@ -40,8 +41,10 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23" }
 tungstenite = "0.30.0"
 unicode-normalization = "0.1"
+url = { version = "2.5", optional = true }
 uuid = { version = "1.24.0", features = ["serde", "v4"] }
 webrtc = { version = "0.14.0", optional = true }
+x25519-dalek = { version = "2", features = ["static_secrets"], optional = true }
 x509-parser = { version = "0.18.1", features = ["verify"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
@@ -63,7 +66,7 @@ multicast = ["if-addrs", "socket2", "tokio-util"]
 webrtc-signaling = ["tokio-tungstenite"]
 webrtc = ["crypto", "flate2", "dep:webrtc", "webrtc-signaling", "x509-parser"]
 # Coupled devices that share over WebRTC, see `src/my_devices`.
-my-devices = ["dep:hmac", "http", "webrtc"]
+my-devices = ["dep:chacha20poly1305", "dep:hmac", "dep:url", "dep:x25519-dalek", "http", "webrtc"]
 # Bluetooth discovery and automatic hotspots, see `packages/nearby`.
 nearby = ["crypto", "dep:localsend-nearby", "x509-parser"]
 full = ["crypto", "discovery", "http", "multicast", "my-devices", "nearby", "webrtc"]

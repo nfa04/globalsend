@@ -41,7 +41,6 @@ class NearbyDevicesService extends ReduxNotifier<NearbyDevicesState> {
     runningFavoriteScan: false,
     runningIps: {},
     devices: {},
-    signalingDevices: {},
   );
 }
 
@@ -120,45 +119,6 @@ class RegisterDeviceAction extends AsyncReduxAction<NearbyDevicesService, Nearby
     }
     return state.copyWith(
       devices: {...state.devices}..update(device.fingerprint, (_) => device, ifAbsent: () => device),
-    );
-  }
-}
-
-/// Registers a new device found via signaling.
-class RegisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
-  final Device device;
-
-  RegisterSignalingDeviceAction(this.device);
-
-  @override
-  NearbyDevicesState reduce() {
-    final Set<Device> existingDevices = state.signalingDevices[device.fingerprint]?.toSet() ?? {};
-    final existingDevice = existingDevices.firstWhereOrNull((e) => e.signalingId == device.signalingId);
-    if (existingDevice != null) {
-      existingDevices.remove(existingDevice);
-    }
-    existingDevices.add(device);
-
-    return state.copyWith(
-      signalingDevices: {
-        ...state.signalingDevices,
-        device.fingerprint: existingDevices,
-      },
-    );
-  }
-}
-
-class UnregisterSignalingDeviceAction extends ReduxAction<NearbyDevicesService, NearbyDevicesState> {
-  final String signalingId;
-
-  UnregisterSignalingDeviceAction(this.signalingId);
-
-  @override
-  NearbyDevicesState reduce() {
-    return state.copyWith(
-      signalingDevices: {
-        for (final entry in state.signalingDevices.entries) entry.key: entry.value.where((e) => e.signalingId != signalingId).toSet(),
-      },
     );
   }
 }

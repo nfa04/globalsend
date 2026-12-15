@@ -1359,8 +1359,11 @@ impl AssociationInternal {
                             //     last sent, according to the formula described in Section 7.2.3.
                             self.in_fast_recovery = true;
                             self.fast_recover_exit_point = htna;
-                            // GlobalSend: was max(cwnd / 2, 4 * mtu)
-                            self.ssthresh = std::cmp::max(self.cwnd * 7 / 10, 64 * self.mtu);
+                            // GlobalSend: keep gentler multiplicative decrease while restoring RFC floor
+                            self.ssthresh = std::cmp::max(
+                                ((self.cwnd as u64) * 7 / 10) as u32,
+                                4 * self.mtu,
+                            );
                             self.cwnd = self.ssthresh;
                             self.partial_bytes_acked = 0;
                             self.will_retransmit_fast = true;
@@ -2358,9 +2361,12 @@ impl RtxTimerObserver for AssociationInternal {
                 //      ssthresh = max(cwnd/2, 4*MTU)
                 //      cwnd = 1*MTU
 
-                // GlobalSend: was max(cwnd / 2, 4 * mtu)
-                self.ssthresh = std::cmp::max(self.cwnd * 7 / 10, 64 * self.mtu);
-                self.cwnd = 32 * self.mtu; // GlobalSend: was 1 * mtu
+                // GlobalSend: restore RFC-compliant RTO congestion floor
+                self.ssthresh = std::cmp::max(
+                    ((self.cwnd as u64) * 7 / 10) as u32,
+                    4 * self.mtu,
+                );
+                self.cwnd = 1 * self.mtu;
                 log::trace!(
                     "[{}] updated cwnd={} ssthresh={} inflight={} (RTO)",
                     self.name,

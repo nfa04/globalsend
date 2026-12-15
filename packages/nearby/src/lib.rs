@@ -27,6 +27,9 @@ pub struct NearbyInfo {
     pub https: bool,
     /// Whether this device can create a hotspot.
     pub can_host: bool,
+    /// Whether this device can create a hotspot without dropping its existing Wi-Fi.
+    #[serde(default)]
+    pub concurrent_host: bool,
     /// The addresses on the networks the device is currently connected to.
     #[serde(default)]
     pub ips: Vec<String>,

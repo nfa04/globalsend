@@ -1,6 +1,6 @@
 //! The running side of "My devices": presence, sending and receiving.
 
-use super::keys::{derive, open, seal};
+use super::keys::{NonceCache, derive, open, seal};
 use super::socket::RoomSocket;
 use super::{IceServer, Peer};
 use crate::crypto::token::generate_key;
@@ -12,7 +12,7 @@ use crate::webrtc::webrtc::{RTCFile, RTCSendFileResponse, RTCStatus, accept_offe
 use bytes::Bytes;
 use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -26,6 +26,10 @@ const ANSWER_TIMEOUT: Duration = Duration::from_secs(60);
 const PROGRESS_STEP: u64 = 256 * 1024;
 
 const MAX_RECONNECT_DELAY: Duration = Duration::from_secs(30);
+
+const MAX_INCOMING_SESSIONS_PER_PEER: usize = 4;
+
+const NONCE_CACHE_CAPACITY: usize = 512;
 
 pub struct NodeConfig {
     /// Base URL of the rendezvous server.
@@ -153,13 +157,10 @@ impl Node {
             id: config.id,
             send_only: config.send_only,
             ice_servers: config.ice_servers,
-            peers: config
-                .peers
-                .into_iter()
-                .map(|p| (p.id.clone(), p))
-                .collect(),
+            peers: build_peers(config.peers),
             online: HashMap::new(),
             sessions: HashMap::new(),
+            seen: NonceCache::new(NONCE_CACHE_CAPACITY),
             events,
             internal,
             stop: stop.clone(),
@@ -224,26 +225,51 @@ struct Session {
     answer: Option<oneshot::Sender<String>>,
 }
 
+#[derive(Clone)]
+struct ValidPeer {
+    peer: Peer,
+    key: [u8; 32],
+    room: String,
+}
+
+fn decode_key(peer: &Peer) -> Option<[u8; 32]> {
+    let bytes = base64::decode(&peer.key).ok()?;
+    bytes.try_into().ok()
+}
+
+fn build_peers(peers: Vec<Peer>) -> HashMap<String, ValidPeer> {
+    let mut map = HashMap::new();
+    for peer in peers {
+        match decode_key(&peer) {
+            Some(key) => {
+                let room = derive(&key, &["room"]);
+                map.insert(peer.id.clone(), ValidPeer { peer, key, room });
+            }
+            None => {
+                tracing::warn!(
+                    "Ignoring coupled device {} ({}) with invalid key",
+                    peer.id,
+                    peer.name
+                );
+            }
+        }
+    }
+    map
+}
+
 struct Actor {
     server: String,
     id: String,
     send_only: bool,
     ice_servers: Vec<IceServer>,
-    peers: HashMap<String, Peer>,
-    /// Peer ID -> the server's connection ID of that peer.
-    online: HashMap<String, Uuid>,
+    peers: HashMap<String, ValidPeer>,
+    /// Peer ID -> active server connection IDs of that peer.
+    online: HashMap<String, HashSet<Uuid>>,
     sessions: HashMap<String, Session>,
+    seen: NonceCache,
     events: mpsc::UnboundedSender<NodeEvent>,
     internal: mpsc::UnboundedSender<Internal>,
     stop: CancellationToken,
-}
-
-fn key_of(peer: &Peer) -> Vec<u8> {
-    base64::decode(&peer.key).unwrap_or_default()
-}
-
-fn room_of(peer: &Peer) -> String {
-    derive(&key_of(peer), &["room"])
 }
 
 impl Actor {
@@ -254,15 +280,18 @@ impl Actor {
     ) {
         let mut socket: Option<RoomSocket> = None;
         let mut delay = Duration::from_secs(1);
+        let mut connected_at: Option<tokio::time::Instant> = None;
         let mut connect = Box::pin(connect_after(self.server.clone(), Duration::ZERO));
 
         loop {
             tokio::select! {
                 result = &mut connect, if socket.is_none() => match result {
                     Ok(connected) => {
-                        delay = Duration::from_secs(1);
+                        connected_at = Some(tokio::time::Instant::now());
                         for peer in self.peers.values() {
-                            connected.send(RoomClientMessage::Join { room: room_of(peer) });
+                            connected.send(RoomClientMessage::Join {
+                                room: peer.room.clone(),
+                            });
                         }
                         socket = Some(connected);
                         self.emit(NodeEvent::ServerConnected);
@@ -277,6 +306,14 @@ impl Actor {
                     Some(message) => self.on_server_message(message, socket.as_ref()),
                     None => {
                         socket = None;
+                        if connected_at
+                            .take()
+                            .is_some_and(|t| t.elapsed() >= Duration::from_secs(10))
+                        {
+                            delay = Duration::from_secs(1);
+                        } else {
+                            delay = (delay * 2).min(MAX_RECONNECT_DELAY);
+                        }
                         for peer_id in std::mem::take(&mut self.online).into_keys() {
                             self.emit(NodeEvent::Offline { peer_id });
                         }
@@ -305,8 +342,8 @@ impl Actor {
     fn signal(&self, peer_id: &str, signal: &Signal, socket: Option<&RoomSocket>) {
         if let (Some(socket), Some(peer)) = (socket, self.peers.get(peer_id)) {
             socket.send(RoomClientMessage::Send {
-                room: room_of(peer),
-                data: seal(&key_of(peer), &self.id, &peer.id, signal),
+                room: peer.room.clone(),
+                data: seal(&peer.key, &peer.room, &self.id, &peer.peer.id, signal),
             });
         }
     }
@@ -322,26 +359,34 @@ impl Actor {
     fn on_server_message(&mut self, message: RoomServerMessage, socket: Option<&RoomSocket>) {
         match message {
             RoomServerMessage::PeerJoined { room, .. } => {
-                let peer = self.peers.values().find(|p| room_of(p) == room);
+                let peer = self.peers.values().find(|p| p.room == room);
                 if let Some(peer) = peer.filter(|_| !self.send_only) {
-                    let peer_id = peer.id.clone();
+                    let peer_id = peer.peer.id.clone();
                     self.signal(&peer_id, &Signal::Hello, socket);
                 }
             }
-            RoomServerMessage::PeerLeft { peer: conn, .. } => {
-                let left = self.online.iter().find(|(_, c)| **c == conn);
-                if let Some(peer_id) = left.map(|(id, _)| id.clone()) {
-                    self.set_offline(&peer_id);
+            RoomServerMessage::PeerLeft { room, peer: conn } => {
+                let peer_id = self
+                    .peers
+                    .values()
+                    .find(|p| p.room == room)
+                    .map(|p| p.peer.id.clone());
+                if let Some(peer_id) = peer_id {
+                    if let Some(conns) = self.online.get_mut(&peer_id) {
+                        conns.remove(&conn);
+                        if conns.is_empty() {
+                            self.set_offline(&peer_id);
+                        }
+                    }
                 }
             }
             RoomServerMessage::Message { room, from, data } => {
-                let Some(peer) = self.peers.values().find(|p| room_of(p) == room) else {
+                let Some(peer) = self.peers.values().find(|p| p.room == room).cloned() else {
                     return;
                 };
-                let peer_id = peer.id.clone();
-                match open::<Signal>(&key_of(peer), &self.id, &data) {
-                    Some((sender, signal)) if sender == peer_id => {
-                        self.on_signal(peer_id, from, signal)
+                match open::<Signal>(&peer.key, &peer.room, &self.id, &data, &mut self.seen) {
+                    Some((sender, signal)) if sender == peer.peer.id => {
+                        self.on_signal(peer.peer.id, from, signal)
                     }
                     _ => tracing::warn!("Dropped a message that failed authentication"),
                 }
@@ -355,12 +400,23 @@ impl Actor {
     fn on_signal(&mut self, peer_id: String, conn: Uuid, signal: Signal) {
         match signal {
             Signal::Hello => {
-                if self.online.insert(peer_id.clone(), conn).is_none() {
+                let conns = self.online.entry(peer_id.clone()).or_default();
+                let was_offline = conns.is_empty();
+                conns.insert(conn);
+                if was_offline {
                     self.emit(NodeEvent::Online { peer_id });
                 }
             }
             Signal::Offer { session, sdp } => {
-                if !self.send_only && !self.sessions.contains_key(&session) {
+                let active_incoming = self
+                    .sessions
+                    .values()
+                    .filter(|s| s.peer_id == peer_id && s.answer.is_none())
+                    .count();
+                if !self.send_only
+                    && !self.sessions.contains_key(&session)
+                    && active_incoming < MAX_INCOMING_SESSIONS_PER_PEER
+                {
                     self.receive(peer_id, session, sdp);
                 }
             }
@@ -387,32 +443,29 @@ impl Actor {
     fn on_command(&mut self, command: Command, socket: Option<&RoomSocket>) {
         match command {
             Command::SetPeers(peers) => {
-                let peers: HashMap<String, Peer> =
-                    peers.into_iter().map(|p| (p.id.clone(), p)).collect();
-                let removed: Vec<Peer> = self
+                let peers = build_peers(peers);
+                let removed: Vec<ValidPeer> = self
                     .peers
                     .values()
-                    .filter(|p| peers.get(&p.id).map(|n| &n.key) != Some(&p.key))
+                    .filter(|p| peers.get(&p.peer.id).map(|n| &n.key) != Some(&p.key))
                     .cloned()
                     .collect();
                 for peer in removed {
                     if let Some(socket) = socket {
-                        socket.send(RoomClientMessage::Leave {
-                            room: room_of(&peer),
-                        });
+                        socket.send(RoomClientMessage::Leave { room: peer.room });
                     }
-                    self.set_offline(&peer.id);
+                    self.set_offline(&peer.peer.id);
                     for session in self.sessions.values() {
-                        if session.peer_id == peer.id {
+                        if session.peer_id == peer.peer.id {
                             session.cancel.cancel();
                         }
                     }
                 }
                 for peer in peers.values() {
-                    let known = self.peers.get(&peer.id).map(|p| &p.key) == Some(&peer.key);
+                    let known = self.peers.get(&peer.peer.id).map(|p| &p.key) == Some(&peer.key);
                     if let (false, Some(socket)) = (known, socket) {
                         socket.send(RoomClientMessage::Join {
-                            room: room_of(peer),
+                            room: peer.room.clone(),
                         });
                     }
                 }
@@ -456,6 +509,13 @@ impl Actor {
     }
 
     fn send(&mut self, peer_id: String, session_id: String, files: Vec<FileDto>) {
+        if self.sessions.contains_key(&session_id) {
+            self.emit(NodeEvent::SessionEnded {
+                session_id,
+                result: SessionResult::Failed("Duplicate session ID".to_owned()),
+            });
+            return;
+        }
         let context = self.session(peer_id.clone(), session_id.clone());
         let (answer_tx, answer_rx) = oneshot::channel();
         self.sessions.insert(
@@ -535,10 +595,10 @@ impl SessionContext {
 
     /// Runs the protocol next to the code serving its channels, then reports
     /// how the session ended.
-    async fn run(
+    async fn run<F: std::future::Future<Output = bool>>(
         &self,
         protocol: impl std::future::Future<Output = anyhow::Result<()>>,
-        serve: impl std::future::Future<Output = bool>,
+        serve: impl FnOnce(CancellationToken) -> F,
     ) {
         let done = CancellationToken::new();
         let (result, declined) = tokio::join!(
@@ -547,16 +607,7 @@ impl SessionContext {
                 done.cancel();
                 result
             },
-            async {
-                tokio::select! {
-                    declined = serve => declined,
-                    // The channels close with the protocol; only a user decision could still be open.
-                    _ = async {
-                        done.cancelled().await;
-                        tokio::time::sleep(Duration::from_secs(2)).await;
-                    } => false,
-                }
-            }
+            serve(done.clone()),
         );
 
         let result = match result {
@@ -606,16 +657,29 @@ async fn run_send(
         context.cancel.clone(),
     );
 
-    let serve = async {
+    let serve_context = context.clone();
+    let serve = |done: CancellationToken| async move {
+        let context = serve_context;
         let signaling = async {
-            let Ok(sdp) = offer_rx.await else { return };
+            let sdp = tokio::select! {
+                res = offer_rx => match res {
+                    Ok(sdp) => sdp,
+                    Err(_) => return,
+                },
+                _ = done.cancelled() => return,
+            };
             context.signal(Signal::Offer {
                 session: context.session_id.clone(),
                 sdp,
             });
             // Dropping the sender fails the protocol.
-            if let Ok(Ok(answer)) = tokio::time::timeout(ANSWER_TIMEOUT, answer_rx).await {
-                let _ = answer_tx.send(answer);
+            tokio::select! {
+                res = tokio::time::timeout(ANSWER_TIMEOUT, answer_rx) => {
+                    if let Ok(Ok(answer)) = res {
+                        let _ = answer_tx.send(answer);
+                    }
+                }
+                _ = done.cancelled() => {}
             }
         };
 
@@ -628,8 +692,12 @@ async fn run_send(
         };
 
         let feed = async {
-            let Ok(selected) = selected_rx.await else {
-                return;
+            let selected = tokio::select! {
+                res = selected_rx => match res {
+                    Ok(selected) => selected,
+                    Err(_) => return,
+                },
+                _ = done.cancelled() => return,
             };
             context.emit(NodeEvent::Accepted {
                 session_id: context.session_id.clone(),
@@ -639,7 +707,7 @@ async fn run_send(
                 if !selected.contains(&file.id) {
                     continue;
                 }
-                if !feed_file(&context, file.id, &sending_tx).await {
+                if !feed_file(&context, file.id, &sending_tx, &done).await {
                     return;
                 }
             }
@@ -667,6 +735,7 @@ async fn feed_file(
     context: &SessionContext,
     file_id: String,
     sending_tx: &mpsc::Sender<RTCFile>,
+    done: &CancellationToken,
 ) -> bool {
     let (content_tx, content_rx) = oneshot::channel();
     context.emit(NodeEvent::FileRequested {
@@ -674,16 +743,19 @@ async fn feed_file(
         file_id: file_id.clone(),
         content: content_tx,
     });
-    let content = match content_rx.await {
-        Ok(Ok(content)) => content,
-        Ok(Err(e)) => {
-            context.file_done(&file_id, Some(e));
-            return true;
-        }
-        Err(_) => {
-            context.file_done(&file_id, Some("No content".to_owned()));
-            return true;
-        }
+    let content = tokio::select! {
+        res = content_rx => match res {
+            Ok(Ok(content)) => content,
+            Ok(Err(e)) => {
+                context.file_done(&file_id, Some(e));
+                return true;
+            }
+            Err(_) => {
+                context.file_done(&file_id, Some("No content".to_owned()));
+                return true;
+            }
+        },
+        _ = done.cancelled() => return false,
     };
 
     let (binary_tx, binary_rx) = mpsc::channel::<Bytes>(4);
@@ -748,21 +820,32 @@ async fn run_receive(context: SessionContext, offer: String) {
         context.cancel.clone(),
     );
 
-    let serve = async {
+    let serve_context = context.clone();
+    let serve = |done: CancellationToken| async move {
+        let context = serve_context;
         let signaling = async {
-            if let Ok(sdp) = answer_rx.await {
-                context.signal(Signal::Answer {
-                    session: context.session_id.clone(),
-                    sdp,
-                });
+            tokio::select! {
+                res = answer_rx => {
+                    if let Ok(sdp) = res {
+                        context.signal(Signal::Answer {
+                            session: context.session_id.clone(),
+                            sdp,
+                        });
+                    }
+                }
+                _ = done.cancelled() => {}
             }
         };
 
         let status = async { while status_rx.recv().await.is_some() {} };
 
         let files = async {
-            let Ok(files) = files_rx.await else {
-                return false;
+            let files = tokio::select! {
+                res = files_rx => match res {
+                    Ok(files) => files,
+                    Err(_) => return false,
+                },
+                _ = done.cancelled() => return false,
             };
             let (decision, decided) = oneshot::channel();
             context.emit(NodeEvent::Incoming {
@@ -771,7 +854,10 @@ async fn run_receive(context: SessionContext, offer: String) {
                 files: files.clone(),
                 decision,
             });
-            let selected = decided.await.ok().flatten();
+            let selected = tokio::select! {
+                res = decided => res.ok().flatten(),
+                _ = done.cancelled() => return false,
+            };
             let declined = selected.is_none();
             let _ = selected_tx.send(selected.map(|ids| ids.into_iter().collect()));
 
@@ -779,7 +865,9 @@ async fn run_receive(context: SessionContext, offer: String) {
                 let Some(file) = files.iter().find(|f| f.id == incoming.file_id) else {
                     continue;
                 };
-                let error = save_file(&context, file, incoming.binary_rx).await.err();
+                let error = save_file(&context, file, incoming.binary_rx, &done)
+                    .await
+                    .err();
                 context.file_done(&file.id, error.clone());
                 let _ = result_tx
                     .send(RTCSendFileResponse {
@@ -803,6 +891,7 @@ async fn save_file(
     context: &SessionContext,
     file: &FileDto,
     mut binary_rx: mpsc::Receiver<Bytes>,
+    done: &CancellationToken,
 ) -> Result<(), String> {
     let (target_tx, target_rx) = oneshot::channel();
     context.emit(NodeEvent::FileIncoming {
@@ -811,10 +900,15 @@ async fn save_file(
         target: target_tx,
     });
 
-    let result = match target_rx.await {
-        Ok(Ok(target)) => write_to(context, file, target, &mut binary_rx).await,
-        Ok(Err(e)) => Err(e),
-        Err(_) => Err("No destination".to_owned()),
+    let target_res = tokio::select! {
+        res = target_rx => Some(res),
+        _ = done.cancelled() => None,
+    };
+    let result = match target_res {
+        Some(Ok(Ok(target))) => write_to(context, file, target, &mut binary_rx).await,
+        Some(Ok(Err(e))) => Err(e),
+        Some(Err(_)) => Err("No destination".to_owned()),
+        None => Err("Cancelled".to_owned()),
     };
 
     // The protocol needs the whole file to be consumed before it can go on.
@@ -866,4 +960,40 @@ async fn write_to(
     };
 
     tokio::join!(write, report).0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_peers_rejects_empty_or_invalid_length_keys() {
+        let valid_key = base64::encode([7u8; 32]);
+        let short_key = base64::encode([7u8; 8]);
+        let peers = build_peers(vec![
+            Peer {
+                id: "valid".to_owned(),
+                name: "Valid".to_owned(),
+                key: valid_key,
+            },
+            Peer {
+                id: "empty".to_owned(),
+                name: "Empty".to_owned(),
+                key: String::new(),
+            },
+            Peer {
+                id: "short".to_owned(),
+                name: "Short".to_owned(),
+                key: short_key,
+            },
+            Peer {
+                id: "bad-b64".to_owned(),
+                name: "Bad".to_owned(),
+                key: "not valid base64!!!".to_owned(),
+            },
+        ]);
+
+        assert_eq!(peers.len(), 1);
+        assert!(peers.contains_key("valid"));
+    }
 }

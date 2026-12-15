@@ -17,6 +17,7 @@ const PASSWORD: &str = "very-secret-password";
 struct Air {
     networks: Mutex<HashMap<String, String>>,
     packets: Mutex<Vec<u8>>,
+    silent: AtomicBool,
 }
 
 struct Device {
@@ -24,10 +25,12 @@ struct Device {
     device_type: &'static str,
     air: Arc<Air>,
     can_host: bool,
+    concurrent_host: AtomicBool,
     fail_host: AtomicBool,
     accept: AtomicBool,
     active: AtomicBool,
     asked: AtomicUsize,
+    start_delay: AtomicUsize,
     log: Mutex<Vec<&'static str>>,
 }
 
@@ -43,10 +46,12 @@ impl Device {
             device_type,
             air: air.clone(),
             can_host,
+            concurrent_host: AtomicBool::new(false),
             fail_host: AtomicBool::new(false),
             accept: AtomicBool::new(true),
             active: AtomicBool::new(false),
             asked: AtomicUsize::new(0),
+            start_delay: AtomicUsize::new(0),
             log: Mutex::default(),
         })
     }
@@ -70,6 +75,7 @@ impl Host for Device {
             port: 53317,
             https: true,
             can_host: self.can_host,
+            concurrent_host: self.concurrent_host.load(Ordering::SeqCst),
             ips: self.local_ips().await,
             ..NearbyInfo::default()
         }
@@ -106,8 +112,16 @@ impl Hotspot for Device {
         self.can_host
     }
 
+    fn can_host_concurrently(&self) -> bool {
+        self.concurrent_host.load(Ordering::SeqCst)
+    }
+
     async fn start(&self, _port: u16) -> Result<Hosted, Error> {
         self.log.lock().unwrap().push("start");
+        let delay = self.start_delay.load(Ordering::SeqCst);
+        if delay > 0 {
+            tokio::time::sleep(Duration::from_millis(delay as u64)).await;
+        }
         if self.fail_host.load(Ordering::SeqCst) {
             return Err(Error::with(ErrorKind::Hotspot, "broken"));
         }
@@ -197,7 +211,9 @@ fn radio(
             };
             assert!(data.len() <= max_packet);
             recorded.packets.lock().unwrap().extend_from_slice(&data);
-            peripheral_hub.peripheral_received(central, data);
+            if !recorded.silent.load(Ordering::SeqCst) {
+                peripheral_hub.peripheral_received(central, data);
+            }
             let _ = done.send(true);
         }
     });
@@ -208,7 +224,9 @@ fn radio(
             };
             assert!(data.len() <= max_packet);
             air.packets.lock().unwrap().extend_from_slice(&data);
-            central_hub.central_received(peripheral, data);
+            if !air.silent.load(Ordering::SeqCst) {
+                central_hub.central_received(peripheral, data);
+            }
             let _ = done.send(true);
         }
     });
@@ -361,4 +379,48 @@ async fn the_hotspot_goes_away_after_the_transfer() {
     assert!(pair.receiver.state().borrow().connection.is_none());
     assert_eq!(pair.a.network(), None);
     assert_eq!(pair.b.network(), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn prefers_device_that_can_host_without_dropping_wifi() {
+    let pair = pair(("desktop", true), ("mobile", true), 185).await;
+    // Even though `a` is a desktop, `b` can host concurrently without dropping Wi-Fi.
+    pair.b.concurrent_host.store(true, Ordering::SeqCst);
+
+    let ip = pair.sender.connect("b").await.unwrap();
+    assert_eq!(ip, "net-b-b");
+    assert_eq!(pair.a.log(), vec!["join"]);
+    assert_eq!(pair.b.log(), vec!["start"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn removes_peer_when_it_stops_responding() {
+    let pair = pair(("mobile", true), ("mobile", true), 185).await;
+    assert!(pair.sender.state().borrow().peers.contains_key("b"));
+
+    // Drop packets in the air without closing the link, simulating a peer vanishing silently.
+    pair.air.silent.store(true, Ordering::SeqCst);
+    tokio::time::sleep(Duration::from_secs(35)).await;
+
+    assert!(!pair.sender.state().borrow().peers.contains_key("b"));
+    assert!(!pair.receiver.state().borrow().peers.contains_key("a"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn disconnect_while_starting_hotspot_does_not_leak_hotspot() {
+    let pair = pair(("desktop", true), ("mobile", false), 185).await;
+    pair.a.start_delay.store(500, Ordering::SeqCst);
+
+    let sender = pair.sender.clone();
+    let connecting = tokio::spawn(async move { sender.connect("b").await });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+
+    pair.sender.disconnect().await;
+    let result = connecting.await.unwrap();
+    assert!(result.is_err());
+
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert!(pair.sender.state().borrow().connection.is_none());
+    assert_eq!(pair.a.network(), None);
+    assert!(pair.a.log().contains(&"stop"));
 }

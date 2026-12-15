@@ -71,11 +71,11 @@ class DeviceListTile extends StatelessWidget {
                 foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
                 label: device.https ? 'HTTPS' : 'HTTP',
               )
-            else
+            else if (bluetooth)
               DeviceBadge(
                 backgroundColor: badgeColor,
                 foregroundColor: Theme.of(context).colorScheme.onSecondaryContainer,
-                label: bluetooth ? 'Bluetooth' : 'WebRTC',
+                label: 'Bluetooth',
               ),
             if (device.deviceModel != null)
               DeviceBadge(

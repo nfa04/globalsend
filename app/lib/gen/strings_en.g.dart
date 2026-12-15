@@ -256,8 +256,9 @@ class Translations$sendTab$en {
   /// en: 'Explanation'
   String get sendModeHelp => 'Explanation';
 
-  /// en: 'Please ensure that the desired target is also on the same Wi-Fi network.'
-  String get help => 'Please ensure that the desired target is also on the same Wi-Fi network.';
+  /// en: 'Please ensure the target device is either on the same Wi-Fi network, or nearby with the app open and Bluetooth enabled with permission granted.'
+  String get help =>
+      'Please ensure the target device is either on the same Wi-Fi network, or nearby with the app open and Bluetooth enabled with permission granted.';
 
   /// en: 'Place items to share.'
   String get placeItems => 'Place items to share.';
@@ -313,6 +314,15 @@ class Translations$nearbyConnection$en {
   final Translations _root; // ignore: unused_field
 
   // Translations
+
+  /// en: 'Hotspot'
+  String get hotspot => 'Hotspot';
+
+  /// en: 'Hotspot (Host)'
+  String get hotspotHost => 'Hotspot (Host)';
+
+  /// en: 'Hotspot (Guest)'
+  String get hotspotGuest => 'Hotspot (Guest)';
 
   /// en: '{name} wants to send you files'
   String requestTitle({required Object name}) => '${name} wants to send you files';

@@ -20,20 +20,24 @@ impl Hotspot for MacOs {
     async fn stop(&self) {}
 
     async fn join(&self, credentials: &Credentials) -> Result<(), Error> {
+        credentials.validate()?;
         let credentials = credentials.clone();
         // Scanning takes a few seconds.
-        tokio::task::spawn_blocking(move || join(&credentials))
+        tokio::task::spawn_blocking(move || objc2::rc::autoreleasepool(|_| join(&credentials)))
             .await
             .map_err(|e| Error::with(ErrorKind::Hotspot, e.to_string()))?
     }
 
     async fn leave(&self) {
         // macOS goes back to a known network on its own.
-        unsafe {
-            if let Some(interface) = CWWiFiClient::sharedWiFiClient().interface() {
-                interface.disassociate();
-            }
-        }
+        let _ = tokio::task::spawn_blocking(|| {
+            objc2::rc::autoreleasepool(|_| unsafe {
+                if let Some(interface) = CWWiFiClient::sharedWiFiClient().interface() {
+                    interface.disassociate();
+                }
+            });
+        })
+        .await;
     }
 }
 

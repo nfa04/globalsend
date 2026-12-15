@@ -31,20 +31,6 @@ repository = "https://github.com/webrtc-rs/webrtc/tree/master/sctp"
 name = "webrtc_sctp"
 path = "src/lib.rs"
 
-[[example]]
-name = "ping"
-path = "examples/ping.rs"
-bench = false
-
-[[example]]
-name = "pong"
-path = "examples/pong.rs"
-bench = false
-
-[[example]]
-name = "throughput"
-path = "examples/throughput.rs"
-
 [dependencies.arc-swap]
 version = "1"
 

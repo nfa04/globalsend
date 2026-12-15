@@ -29,6 +29,8 @@ import android.os.Looper
 import android.os.ParcelUuid
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 
 private const val REQUEST_CODE_BLUETOOTH = 6
@@ -67,13 +69,25 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
 
     /// The connections this device opened, by address.
     private val centrals = mutableMapOf<String, BluetoothGatt>()
+    private val activeGatts = Collections.newSetFromMap(IdentityHashMap<BluetoothGatt, Boolean>())
+    /// Three bytes of a packet are taken by the protocol.
+    private val mtus = mutableMapOf<String, Int>()
     private val writes = mutableMapOf<String, MethodChannel.Result>()
+    private val writeTimeouts = mutableMapOf<String, Runnable>()
 
     /// The centrals which get notifications, by address.
     private val subscribers = mutableMapOf<String, BluetoothDevice>()
     private val notifications = ArrayDeque<Pair<ByteArray, MethodChannel.Result>>()
     private var notifying: MethodChannel.Result? = null
+    private var notifyAnySent = false
     private val notifyQueue = ArrayDeque<BluetoothDevice>()
+
+    private inline fun safely(block: () -> Unit) {
+        try {
+            block()
+        } catch (_: SecurityException) {
+        }
+    }
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
@@ -83,10 +97,24 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
                 result.success(null)
             }
 
-            "write" -> write(call.argument<String>("link")!!, call.argument<ByteArray>("data")!!, result)
+            "write" -> {
+                val link = call.argument<String>("link")
+                val data = call.argument<ByteArray>("data")
+                if (link == null || data == null) {
+                    result.success(false)
+                } else {
+                    write(link, data, result)
+                }
+            }
+
             "notify" -> {
-                notifications.add(call.argument<ByteArray>("data")!! to result)
-                nextNotification()
+                val data = call.argument<ByteArray>("data")
+                if (data == null) {
+                    result.success(false)
+                } else {
+                    notifications.add(data to result)
+                    nextNotification()
+                }
             }
 
             else -> result.notImplemented()
@@ -112,11 +140,32 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
     fun dispose() {
         wanted = false
         stopScan()
-        manager.adapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback)
-        server?.close()
-        server = null
-        centrals.values.forEach { it.close() }
+        safely { manager.adapter?.bluetoothLeAdvertiser?.stopAdvertising(advertiseCallback) }
+        cleanupConnections()
+    }
+
+    private fun cleanupConnections() {
+        handler.removeCallbacksAndMessages(null)
+        writeTimeouts.clear()
+        for (pending in writes.values) {
+            pending.success(false)
+        }
+        writes.clear()
+        notifying?.success(false)
+        notifying = null
+        while (notifications.isNotEmpty()) {
+            notifications.removeFirst().second.success(false)
+        }
+        notifyQueue.clear()
+        subscribers.clear()
+        mtus.clear()
+        activeGatts.clear()
+        for (gatt in centrals.values) {
+            safely { gatt.close() }
+        }
         centrals.clear()
+        safely { server?.close() }
+        server = null
     }
 
     private fun start() {
@@ -134,8 +183,7 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
         // Tried again when the app is resumed, e.g. after turning on Bluetooth.
         if (!adapter.isEnabled) {
             scanning = false
-            server?.close()
-            server = null
+            cleanupConnections()
             return
         }
         startPeripheral()
@@ -160,32 +208,49 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
             return
         }
         scanning = true
-        scanner.startScan(
-            listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()),
-            ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(),
-            scanCallback,
-        )
+        try {
+            scanner.startScan(
+                listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build()),
+                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(),
+                scanCallback,
+            )
+        } catch (_: SecurityException) {
+            scanning = false
+        }
     }
 
     private fun stopScan() {
         if (scanning) {
             scanning = false
-            manager.adapter?.bluetoothLeScanner?.stopScan(scanCallback)
+            safely { manager.adapter?.bluetoothLeScanner?.stopScan(scanCallback) }
         }
     }
 
     private fun connect(device: BluetoothDevice) {
         if (!centrals.containsKey(device.address)) {
-            centrals[device.address] = device.connectGatt(activity, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+            try {
+                val gatt = device.connectGatt(activity, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+                if (gatt != null) {
+                    activeGatts.add(gatt)
+                    centrals[device.address] = gatt
+                }
+            } catch (_: SecurityException) {
+            }
         }
     }
 
     private fun drop(gatt: BluetoothGatt) {
+        if (!activeGatts.remove(gatt)) {
+            return
+        }
         val address = gatt.device.address
+        mtus.remove(address)
         channel.invokeMethod("centralClosed", mapOf("link" to address))
-        writes.remove(address)?.success(false)
-        gatt.disconnect()
-        gatt.close()
+        completeWrite(address, false)
+        safely {
+            gatt.disconnect()
+            gatt.close()
+        }
         // Not again right away.
         handler.postDelayed({
             if (centrals[address] === gatt) {
@@ -194,15 +259,21 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
         }, RETRY_AFTER_MS)
     }
 
-    private val gattCallback = object : BluetoothGattCallback() {
-        /// Three bytes of a packet are taken by the protocol.
-        private val mtus = mutableMapOf<String, Int>()
+    private fun completeWrite(address: String, success: Boolean) {
+        writeTimeouts.remove(address)?.let(handler::removeCallbacks)
+        writes.remove(address)?.success(success)
+    }
 
+    private val gattCallback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
             handler.post {
                 if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                    if (!gatt.requestMtu(517)) {
-                        gatt.discoverServices()
+                    try {
+                        if (!gatt.requestMtu(517)) {
+                            gatt.discoverServices()
+                        }
+                    } catch (_: SecurityException) {
+                        drop(gatt)
                     }
                 } else {
                     drop(gatt)
@@ -215,27 +286,44 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
                 if (status == BluetoothGatt.GATT_SUCCESS) {
                     mtus[gatt.device.address] = mtu
                 }
-                gatt.discoverServices()
+                try {
+                    gatt.discoverServices()
+                } catch (_: SecurityException) {
+                    drop(gatt)
+                }
             }
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             handler.post {
+                if (status != BluetoothGatt.GATT_SUCCESS) {
+                    drop(gatt)
+                    return@post
+                }
                 val service = gatt.getService(SERVICE_UUID)
                 val notify = service?.getCharacteristic(FROM_PERIPHERAL_UUID)
                 val configuration = notify?.getDescriptor(CONFIGURATION_UUID)
-                if (configuration == null || !gatt.setCharacteristicNotification(notify, true)) {
+                val subscribed = try {
+                    configuration != null && gatt.setCharacteristicNotification(notify, true)
+                } catch (_: SecurityException) {
+                    false
+                }
+                if (!subscribed || configuration == null) {
                     drop(gatt)
                     return@post
                 }
                 val enable = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    gatt.writeDescriptor(configuration, enable)
-                } else {
-                    @Suppress("DEPRECATION")
-                    configuration.value = enable
-                    @Suppress("DEPRECATION")
-                    gatt.writeDescriptor(configuration)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        gatt.writeDescriptor(configuration, enable)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        configuration.value = enable
+                        @Suppress("DEPRECATION")
+                        gatt.writeDescriptor(configuration)
+                    }
+                } catch (_: SecurityException) {
+                    drop(gatt)
                 }
             }
         }
@@ -252,7 +340,7 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
         }
 
         override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-            handler.post { writes.remove(gatt.device.address)?.success(status == BluetoothGatt.GATT_SUCCESS) }
+            handler.post { completeWrite(gatt.device.address, status == BluetoothGatt.GATT_SUCCESS) }
         }
 
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
@@ -277,30 +365,64 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
             return
         }
         writes[address] = result
-        val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-            gatt.writeCharacteristic(characteristic, data, type) == BluetoothStatusCodes.SUCCESS
-        } else {
-            @Suppress("DEPRECATION")
-            characteristic.value = data
-            @Suppress("DEPRECATION")
-            gatt.writeCharacteristic(characteristic)
+        val timeout = Runnable {
+            if (writes[address] === result) {
+                writeTimeouts.remove(address)
+                writes.remove(address)?.success(false)
+            }
+        }
+        writeTimeouts[address] = timeout
+        handler.postDelayed(timeout, OPERATION_TIMEOUT_MS)
+
+        val started = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                gatt.writeCharacteristic(characteristic, data, type) == BluetoothStatusCodes.SUCCESS
+            } else {
+                @Suppress("DEPRECATION")
+                characteristic.value = data
+                @Suppress("DEPRECATION")
+                gatt.writeCharacteristic(characteristic)
+            }
+        } catch (_: SecurityException) {
+            false
         }
         if (!started) {
-            writes.remove(address)?.success(false)
+            completeWrite(address, false)
         }
     }
 
     // Peripheral
 
-    private val advertiseCallback = object : AdvertiseCallback() {}
+    private val advertiseCallback = object : AdvertiseCallback() {
+        override fun onStartFailure(errorCode: Int) {
+            handler.post {
+                safely { server?.close() }
+                server = null
+            }
+        }
+    }
+
+    private fun startAdvertising() {
+        val advertiser = manager.adapter?.bluetoothLeAdvertiser ?: return
+        safely {
+            advertiser.startAdvertising(
+                AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED).setConnectable(true).build(),
+                AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(SERVICE_UUID)).build(),
+                advertiseCallback,
+            )
+        }
+    }
 
     private fun startPeripheral() {
-        val advertiser = manager.adapter?.bluetoothLeAdvertiser ?: return
-        if (server != null) {
+        if (manager.adapter?.bluetoothLeAdvertiser == null || server != null) {
             return
         }
-        val server = manager.openGattServer(activity, serverCallback) ?: return
+        val server = try {
+            manager.openGattServer(activity, serverCallback)
+        } catch (_: SecurityException) {
+            null
+        } ?: return
         this.server = server
 
         val service = BluetoothGattService(SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)
@@ -323,16 +445,29 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
             ),
         )
         service.addCharacteristic(notify)
-        server.addService(service)
-
-        advertiser.startAdvertising(
-            AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED).setConnectable(true).build(),
-            AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(SERVICE_UUID)).build(),
-            advertiseCallback,
-        )
+        val added = try {
+            server.addService(service)
+        } catch (_: SecurityException) {
+            false
+        }
+        if (!added) {
+            safely { server.close() }
+            this.server = null
+        }
     }
 
     private val serverCallback = object : BluetoothGattServerCallback() {
+        override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+            handler.post {
+                if (status == BluetoothGatt.GATT_SUCCESS && server != null) {
+                    startAdvertising()
+                } else {
+                    safely { server?.close() }
+                    server = null
+                }
+            }
+        }
+
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
             handler.post {
                 if (newState == BluetoothProfile.STATE_DISCONNECTED) {
@@ -354,7 +489,7 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
             val data = value.copyOf()
             handler.post {
                 if (responseNeeded) {
-                    server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, null)
+                    safely { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, null) }
                 }
                 if (characteristic.uuid == TO_PERIPHERAL_UUID) {
                     channel.invokeMethod("peripheralReceived", mapOf("client" to device.address, "data" to data))
@@ -381,13 +516,18 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
                     }
                 }
                 if (responseNeeded) {
-                    server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, null)
+                    safely { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, null) }
                 }
             }
         }
 
         override fun onNotificationSent(device: BluetoothDevice, status: Int) {
-            handler.post { notifyNextDevice() }
+            handler.post {
+                if (status == BluetoothGatt.GATT_SUCCESS) {
+                    notifyAnySent = true
+                }
+                notifyNextDevice()
+            }
         }
     }
 
@@ -404,6 +544,7 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
             return
         }
         notifying = result
+        notifyAnySent = false
         notifyData = data
         notifyQueue.clear()
         notifyQueue.addAll(subscribers.values)
@@ -423,19 +564,23 @@ class Bluetooth(private val activity: Activity, private val channel: MethodChann
         val characteristic = server?.getService(SERVICE_UUID)?.getCharacteristic(FROM_PERIPHERAL_UUID)
         while (server != null && characteristic != null) {
             val device = notifyQueue.removeFirstOrNull() ?: break
-            val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                server.notifyCharacteristicChanged(device, characteristic, false, notifyData) == BluetoothStatusCodes.SUCCESS
-            } else {
-                @Suppress("DEPRECATION")
-                characteristic.value = notifyData
-                @Suppress("DEPRECATION")
-                server.notifyCharacteristicChanged(device, characteristic, false)
+            val started = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    server.notifyCharacteristicChanged(device, characteristic, false, notifyData) == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    characteristic.value = notifyData
+                    @Suppress("DEPRECATION")
+                    server.notifyCharacteristicChanged(device, characteristic, false)
+                }
+            } catch (_: SecurityException) {
+                false
             }
             if (started) {
                 return
             }
         }
-        finishNotification(true)
+        finishNotification(notifyAnySent)
     }
 
     private fun finishNotification(sent: Boolean) {

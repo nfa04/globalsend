@@ -211,6 +211,7 @@ impl App {
                     fingerprint: sender_fingerprint.unwrap_or_else(|| info.fingerprint.clone()),
                 };
 
+                let _ = self.storage.my_devices.reload();
                 let auto_accept = self.storage.paired.contains(&sender.fingerprint)
                     || self
                         .storage
@@ -227,6 +228,12 @@ impl App {
                         // are the whole story for an auto-accepted request.
                         self.receive = Some(ReceiveSession::new(session_id, alias, sender, files));
                     }
+                } else if self.has_pending_prompt() {
+                    let _ = decision_tx.send(PrepareUploadDecisionV2::Decline);
+                    self.ui.log(
+                        Category::Receive,
+                        &format!("{alias}: Declined, another request is waiting"),
+                    );
                 } else {
                     let total: u64 = files.values().map(|file| file.size).sum();
                     let mut lines = vec![

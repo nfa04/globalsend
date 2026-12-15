@@ -26,6 +26,8 @@ use webrtc::peer_connection::peer_connection_state::RTCPeerConnectionState;
 use webrtc::peer_connection::sdp::session_description::RTCSessionDescription;
 use webrtc::peer_connection::RTCPeerConnection;
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(45);
+
 /// Nonce message exchanged by both peers
 /// starting with the sending peer.
 #[derive(Debug, Deserialize, Serialize)]
@@ -232,9 +234,9 @@ pub async fn send_offer(
             let data_channel = Arc::clone(&data_channel);
             let status_tx = status_tx.clone();
             AbortOnDropHandle::new(tokio::spawn(async move {
-                connected_rx
-                    .recv()
+                tokio::time::timeout(CONNECT_TIMEOUT, connected_rx.recv())
                     .await
+                    .map_err(|_| anyhow::anyhow!("Timed out waiting for data channel"))?
                     .ok_or_else(|| anyhow::anyhow!("Data channel not opened"))?;
 
                 wait_buffer_empty(&data_channel).await;
@@ -666,7 +668,11 @@ pub async fn accept_offer(
             let status_tx = status_tx.clone();
             let closed = closed.clone();
             AbortOnDropHandle::new(tokio::spawn(async move {
-                let Some((data_channel, mut receive_rx)) = data_channel_rx.recv().await else {
+                let Some((data_channel, mut receive_rx)) =
+                    tokio::time::timeout(CONNECT_TIMEOUT, data_channel_rx.recv())
+                        .await
+                        .map_err(|_| anyhow::anyhow!("Timed out waiting for data channel"))?
+                else {
                     return Err::<(), anyhow::Error>(anyhow::anyhow!("Data channel not found"));
                 };
 
@@ -858,7 +864,7 @@ pub async fn accept_offer(
                     return Ok(());
                 };
 
-                let file_tokens = selected_files
+                let mut file_tokens = selected_files
                     .into_iter()
                     .map(|file_id| {
                         let token = Uuid::new_v4().to_string();
@@ -920,7 +926,7 @@ pub async fn accept_offer(
                         }
 
                         let header: RTCSendFileHeaderRequest = serde_json::from_slice(&msg.data)?;
-                        if file_tokens.get(&header.id) != Some(&header.token) {
+                        if file_tokens.remove(&header.id) != Some(header.token) {
                             return Err(anyhow::anyhow!("Invalid file token"));
                         }
 
@@ -1069,6 +1075,19 @@ async fn create_peer_connection(
     let closed = CancellationToken::new();
     let on_state = closed.clone();
 
+    let sctp = peer_connection.sctp();
+
+    tracing::debug!("WebRTC: setting up a connection");
+
+    // A "relay" candidate shows that the TURN server answered, a "srflx" one
+    // that the STUN server did.
+    peer_connection.on_ice_candidate(Box::new(|candidate| {
+        if let Some(candidate) = candidate {
+            tracing::debug!("WebRTC candidate: {candidate}");
+        }
+        Box::pin(async {})
+    }));
+
     peer_connection.on_peer_connection_state_change(Box::new(move |s: RTCPeerConnectionState| {
         if matches!(
             s,
@@ -1076,7 +1095,24 @@ async fn create_peer_connection(
         ) {
             on_state.cancel();
         }
-        Box::pin(async {})
+        let sctp = Arc::clone(&sctp);
+        Box::pin(async move {
+            tracing::debug!("WebRTC state: {s}");
+            if s != RTCPeerConnectionState::Connected {
+                return;
+            }
+            let transport = sctp.transport();
+            if let Some(pair) = transport
+                .ice_transport()
+                .get_selected_candidate_pair()
+                .await
+            {
+                // "relay" on either side is TURN, "srflx" or "prflx" is a
+                // direct connection found through STUN, "host" on both sides
+                // needs neither.
+                tracing::debug!("WebRTC connected: {pair}");
+            }
+        })
     }));
 
     Ok((Arc::new(peer_connection), closed))
@@ -1244,13 +1280,18 @@ fn encode_sdp(s: &str) -> String {
     base64::encode(&compressed)
 }
 
+const MAX_DECOMPRESSED_SDP_BYTES: u64 = 256 * 1024;
+
 fn decode_sdp(s: &str) -> Result<String> {
     let decoded_data =
         base64::decode(s).map_err(|e| anyhow::anyhow!("Base64 decode of SDP failed: {e}"))?;
-    let mut d = ZlibDecoder::new(&*decoded_data);
+    let mut d = ZlibDecoder::new(&*decoded_data).take(MAX_DECOMPRESSED_SDP_BYTES + 1);
     let mut result = String::new();
     d.read_to_string(&mut result)
         .map_err(|e| anyhow::anyhow!("Failed to decompress SDP: {e}"))?;
+    if result.len() as u64 > MAX_DECOMPRESSED_SDP_BYTES {
+        return Err(anyhow::anyhow!("Decompressed SDP exceeds size limit"));
+    }
     Ok(result)
 }
 

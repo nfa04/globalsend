@@ -15,6 +15,7 @@ import 'package:localsend_app/provider/file_transfer_provider.dart';
 import 'package:localsend_app/provider/http_provider.dart';
 import 'package:localsend_app/provider/logging/discovery_logs_provider.dart';
 import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
+import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/network/server/server_utils.dart';
@@ -147,6 +148,17 @@ class ReceiveController {
     }
     if (server.getState().webUpload && settings.receiveViaLinkAutoAccept && server.getState().session?.isMessageRequest != true) {
       // The upload page (receive via link) is being served and requests should be accepted automatically.
+      quickSave = true;
+    }
+    final nearbyConnection = server.ref.read(nearbyConnectionProvider).connection;
+    if (nearbyConnection != null &&
+        nearbyConnection.incoming &&
+        nearbyConnection.phase != NearbyPhase.requesting &&
+        server.getState().https &&
+        senderFingerprint != null &&
+        nearbyConnection.fingerprint == senderFingerprint &&
+        server.getState().session?.isMessageRequest != true) {
+      // The user already accepted this peer when establishing the nearby connection.
       quickSave = true;
     }
 
@@ -439,6 +451,17 @@ class ReceiveController {
         fingerprint: session.sender.fingerprint,
       );
       if (senderMyDevice != null && senderMyDevice.autoAccept && !hasError && server.getState().session?.isMessageRequest != true) {
+        quickSave = true;
+      }
+      final nearbyConnection = server.ref.read(nearbyConnectionProvider).connection;
+      if (nearbyConnection != null &&
+          nearbyConnection.incoming &&
+          nearbyConnection.phase != NearbyPhase.requesting &&
+          server.getState().https &&
+          session.sender.fingerprint.isNotEmpty &&
+          nearbyConnection.fingerprint == session.sender.fingerprint &&
+          !hasError &&
+          server.getState().session?.isMessageRequest != true) {
         quickSave = true;
       }
       if (quickSave) {

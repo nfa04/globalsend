@@ -109,6 +109,9 @@ class PersistenceService {
 
   PersistenceService._(this._prefs, this.isFirstAppStart);
 
+  @visibleForTesting
+  PersistenceService.forTest(this._prefs, [this.isFirstAppStart = false]);
+
   static Future<PersistenceService> initialize({
     required bool supportsDynamicColors,
   }) async {
@@ -232,7 +235,15 @@ class PersistenceService {
 
   List<MyDevice> getMyDevices() {
     final devicesRaw = _prefs.getStringList(_myDevices) ?? [];
-    return devicesRaw.map((entry) => MyDevice.fromJson(jsonDecode(entry))).toList();
+    final devices = <MyDevice>[];
+    for (final entry in devicesRaw) {
+      try {
+        devices.add(MyDevice.fromJson(jsonDecode(entry)));
+      } catch (e) {
+        _logger.warning('Could not parse saved my device entry', e);
+      }
+    }
+    return devices;
   }
 
   Future<void> setMyDevices(List<MyDevice> devices) async {
@@ -245,7 +256,12 @@ class PersistenceService {
     if (configRaw == null) {
       return const MyDevicesConfig();
     }
-    return MyDevicesConfig.fromJson(jsonDecode(configRaw));
+    try {
+      return MyDevicesConfig.fromJson(jsonDecode(configRaw));
+    } catch (e) {
+      _logger.warning('Could not parse saved my devices config', e);
+      return const MyDevicesConfig();
+    }
   }
 
   Future<void> setMyDevicesConfig(MyDevicesConfig config) async {

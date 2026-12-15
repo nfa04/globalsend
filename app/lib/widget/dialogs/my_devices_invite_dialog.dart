@@ -68,11 +68,23 @@ class _MyDevicesInviteDialogState extends State<MyDevicesInviteDialog> with Refe
   }
 
   Future<void> _accept(RsJoinRequest request) async {
-    _answered = true;
-    final peer = await request.accept();
-    await ref.notifier(myDevicesProvider).addDevice(peer);
-    if (mounted) {
-      context.pop();
+    setState(() {
+      _answered = true;
+      _error = null;
+    });
+    try {
+      final peer = await request.accept();
+      await ref.notifier(myDevicesProvider).addDevice(peer);
+      if (mounted) {
+        context.pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _answered = false;
+          _error = e.humanErrorMessage;
+        });
+      }
     }
   }
 

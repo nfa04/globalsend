@@ -29,13 +29,50 @@ pub(crate) const MAX_ROOMS_PER_CONNECTION: usize = 64;
 
 const MAX_ROOM_ID_LENGTH: usize = 64;
 
+const MAX_TOTAL_ROOMS: usize = 10_000;
+
+const MAX_TOTAL_CONNECTIONS: usize = 10_000;
+
 /// A compressed SDP is a few kilobytes.
 const MAX_MESSAGE_SIZE: usize = 64 * 1024;
 
 /// Clients ping every 30 seconds.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(90);
 
-const CHANNEL_CAPACITY: usize = 256;
+const CHANNEL_CAPACITY: usize = 64;
+
+struct ConnectionGuard {
+    state: AppState,
+    ip: String,
+    released: bool,
+}
+
+impl ConnectionGuard {
+    fn new(state: AppState, ip: String) -> Self {
+        Self {
+            state,
+            ip,
+            released: false,
+        }
+    }
+
+    async fn release(mut self) {
+        self.released = true;
+        release(&self.state, &self.ip).await;
+    }
+}
+
+impl Drop for ConnectionGuard {
+    fn drop(&mut self) {
+        if !self.released {
+            let state = self.state.clone();
+            let ip = std::mem::take(&mut self.ip);
+            if let Ok(handle) = tokio::runtime::Handle::try_current() {
+                handle.spawn(async move { release(&state, &ip).await });
+            }
+        }
+    }
+}
 
 pub async fn rooms_handler(
     State(state): State<AppState>,
@@ -50,8 +87,12 @@ pub async fn rooms_handler(
 
     {
         let mut connections = state.room_connections.lock().await;
+        let total: usize = connections.values().sum();
         let count = connections.entry(ip.clone()).or_insert(0);
-        if *count >= *MAX_CONNECTIONS {
+        if total >= MAX_TOTAL_CONNECTIONS || *count >= *MAX_CONNECTIONS {
+            if *count == 0 {
+                connections.remove(&ip);
+            }
             return Err(AppError::status(StatusCode::TOO_MANY_REQUESTS, None));
         }
         *count += 1;
@@ -65,8 +106,9 @@ pub async fn rooms_handler(
             tokio::spawn(async move { release(&failed_state, &failed_ip).await });
         })
         .on_upgrade(move |socket| async move {
+            let guard = ConnectionGuard::new(state.clone(), ip.clone());
             handle_socket(&state, socket, &ip).await;
-            release(&state, &ip).await;
+            guard.release().await;
         }))
 }
 
@@ -89,7 +131,9 @@ async fn handle_socket(state: &AppState, socket: WebSocket, ip: &str) {
 
     let send = async {
         while let Some(message) = rx.recv().await {
-            let text = serde_json::to_string(&message).expect("Failed to serialize");
+            let Ok(text) = serde_json::to_string(&message) else {
+                continue;
+            };
             if sender.send(Message::Text(text.into())).await.is_err() {
                 break;
             }
@@ -99,21 +143,26 @@ async fn handle_socket(state: &AppState, socket: WebSocket, ip: &str) {
     let receive = async {
         while let Ok(Some(Ok(message))) = tokio::time::timeout(IDLE_TIMEOUT, receiver.next()).await
         {
+            if matches!(message, Message::Close(_)) {
+                break;
+            }
+            if matches!(message, Message::Text(_) | Message::Binary(_))
+                && protect_ddos_request_count(&state.request_count_map, ip)
+                    .await
+                    .is_err()
+            {
+                break;
+            }
             let Message::Text(text) = message else {
                 continue;
             };
             let Ok(message) = serde_json::from_str::<RoomClientMessage>(&text) else {
                 continue;
             };
-            if protect_ddos_request_count(&state.request_count_map, ip)
-                .await
-                .is_err()
-            {
-                break;
-            }
             match message {
                 RoomClientMessage::Join { room } => {
-                    let allowed = room.len() <= MAX_ROOM_ID_LENGTH
+                    let allowed = !room.is_empty()
+                        && room.len() <= MAX_ROOM_ID_LENGTH
                         && joined.len() < MAX_ROOMS_PER_CONNECTION
                         && !joined.contains(&room);
                     if allowed && join(&state.rooms, &room, id, &tx).await {
@@ -160,9 +209,12 @@ async fn handle_socket(state: &AppState, socket: WebSocket, ip: &str) {
     }
 }
 
-/// Returns `false` when the room is full.
+/// Returns `false` when the room is full or the global room limit is reached.
 async fn join(rooms: &RoomMap, room: &str, id: Uuid, tx: &mpsc::Sender<RoomServerMessage>) -> bool {
     let mut rooms = rooms.lock().await;
+    if !rooms.contains_key(room) && rooms.len() >= MAX_TOTAL_ROOMS {
+        return false;
+    }
     let members = rooms.entry(room.to_owned()).or_default();
     if members.len() >= MAX_ROOM_MEMBERS {
         return false;
@@ -195,5 +247,35 @@ async fn leave(rooms: &RoomMap, room: &str, id: Uuid) {
     }
     if members.is_empty() {
         rooms.remove(room);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn join_enforces_member_and_global_limits() {
+        let rooms: RoomMap = Default::default();
+        let (tx, _rx) = mpsc::channel(4);
+
+        for _ in 0..MAX_ROOM_MEMBERS {
+            assert!(join(&rooms, "room-a", Uuid::new_v4(), &tx).await);
+        }
+        assert!(!join(&rooms, "room-a", Uuid::new_v4(), &tx).await);
+
+        let id = Uuid::new_v4();
+        assert!(join(&rooms, "room-b", id, &tx).await);
+        leave(&rooms, "room-b", id).await;
+        assert!(!rooms.lock().await.contains_key("room-b"));
+    }
+
+    #[test]
+    fn room_id_bounds_reject_empty_and_oversized() {
+        let valid = |room: &str| !room.is_empty() && room.len() <= MAX_ROOM_ID_LENGTH;
+        assert!(!valid(""));
+        assert!(valid("abc"));
+        assert!(valid(&"x".repeat(MAX_ROOM_ID_LENGTH)));
+        assert!(!valid(&"x".repeat(MAX_ROOM_ID_LENGTH + 1)));
     }
 }

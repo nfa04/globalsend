@@ -6,6 +6,7 @@ WORKDIR /app
 
 COPY Cargo.toml Cargo.lock ./
 COPY packages/core ./packages/core
+COPY packages/nearby ./packages/nearby
 COPY packages/vendor ./packages/vendor
 COPY packages/localsend_isolates/rust ./packages/localsend_isolates/rust
 COPY server ./server

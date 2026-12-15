@@ -14,6 +14,8 @@ const ACCEPT_TIMEOUT: Duration = Duration::from_secs(60);
 const HOST_TIMEOUT: Duration = Duration::from_secs(60);
 const JOIN_TIMEOUT: Duration = Duration::from_secs(90);
 const REFRESH_TIMEOUT: Duration = Duration::from_secs(5);
+const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(20);
+const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(10);
 const WATCH_INTERVAL: Duration = Duration::from_secs(2);
 const RETRY: Duration = Duration::from_secs(1);
 
@@ -57,7 +59,7 @@ enum Message {
         ssid: String,
         password: String,
         ips: Vec<String>,
-        firewall: Option<String>,
+        firewall_blocked: bool,
     },
     Join {
         ssid: String,
@@ -74,7 +76,7 @@ enum Message {
 }
 
 /// The answers a request waits for.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Awaited {
     Hello,
     Consent,
@@ -103,12 +105,6 @@ impl Awaited {
     }
 }
 
-struct Awaiting {
-    fingerprint: String,
-    kind: Awaited,
-    answer: oneshot::Sender<Message>,
-}
-
 /// The hotspot this device is on because of this connection.
 #[derive(Clone, Copy)]
 enum Holding {
@@ -122,7 +118,8 @@ enum Holding {
 struct Shared {
     state: State,
     links: HashMap<String, Vec<(u64, Arc<link::Sender>)>>,
-    awaiting: Option<Awaiting>,
+    awaiting: HashMap<(String, Awaited), oneshot::Sender<Message>>,
+    manual_hosting: bool,
     next_id: u64,
     idle: u32,
     transferred: bool,
@@ -199,7 +196,7 @@ impl Nearby {
 
 impl Inner {
     fn lock<T>(&self, change: impl FnOnce(&mut Shared) -> T) -> T {
-        let mut shared = self.shared.lock().unwrap();
+        let mut shared = self.shared.lock().unwrap_or_else(|e| e.into_inner());
         let result = change(&mut shared);
         self.state.send_if_modified(|state| {
             let changed = *state != shared.state;
@@ -228,17 +225,62 @@ impl Inner {
         let sender = Arc::new(sender);
         let id = self.lock(|shared| {
             shared.next_id += 1;
-            let id = shared.next_id;
-            shared
-                .links
-                .entry(fingerprint.clone())
-                .or_default()
-                .push((id, sender.clone()));
-            id
+            shared.next_id
         });
+        let mut registered = false;
         self.introduce(&sender).await;
 
-        while let Some(bytes) = receiver.receive().await {
+        let mut awaiting_heartbeat = false;
+        loop {
+            let wait = if awaiting_heartbeat {
+                HEARTBEAT_TIMEOUT
+            } else {
+                HEARTBEAT_INTERVAL
+            };
+            let bytes = match tokio::time::timeout(wait, receiver.receive()).await {
+                Ok(Some(bytes)) => {
+                    awaiting_heartbeat = false;
+                    if !registered {
+                        registered = true;
+                        self.lock(|shared| {
+                            shared
+                                .links
+                                .entry(fingerprint.clone())
+                                .or_default()
+                                .push((id, sender.clone()));
+                        });
+                    }
+                    bytes
+                }
+                Ok(None) => break,
+                Err(_) => {
+                    let busy = self.lock(|shared| {
+                        shared
+                            .state
+                            .connection
+                            .as_ref()
+                            .is_some_and(|c| c.phase != Phase::Connected)
+                    });
+                    if busy {
+                        awaiting_heartbeat = false;
+                        continue;
+                    }
+                    if awaiting_heartbeat {
+                        tracing::debug!("Bluetooth peer {fingerprint} timed out");
+                        break;
+                    }
+                    let sent = tokio::time::timeout(
+                        HEARTBEAT_TIMEOUT,
+                        send_on(&sender, &Message::Refresh),
+                    )
+                    .await;
+                    if sent != Ok(true) {
+                        break;
+                    }
+                    awaiting_heartbeat = true;
+                    continue;
+                }
+            };
             let Ok(message) = serde_json::from_slice::<Message>(&bytes) else {
                 continue;
             };
@@ -261,6 +303,9 @@ impl Inner {
             }
         }
 
+        if !registered {
+            return;
+        }
         let gone = self.lock(|shared| {
             let links = shared.links.get_mut(&fingerprint)?;
             links.retain(|(other, _)| *other != id);
@@ -272,10 +317,10 @@ impl Inner {
             // A transfer over an established hotspot does not need Bluetooth.
             let connection = shared.state.connection.as_ref()?;
             (connection.fingerprint == fingerprint && connection.phase != Phase::Connected)
-                .then_some(())
+                .then_some(connection.id)
         });
-        if gone.is_some() {
-            self.disconnect(false).await;
+        if let Some(conn_id) = gone {
+            self.disconnect_if(conn_id, false).await;
         }
     }
 
@@ -284,37 +329,44 @@ impl Inner {
     }
 
     async fn handle(self: Arc<Self>, fingerprint: &str, sender: &link::Sender, message: Message) {
-        // Only a connection the user agreed to may change the network of this device.
-        let accepted = self.lock(|shared| {
-            shared.state.connection.as_ref().is_some_and(|c| {
-                c.incoming && c.fingerprint == fingerprint && c.phase != Phase::Requesting
+        // Only a connection the user agreed to (while connecting) may change the network of this device.
+        let connecting_id = self.lock(|shared| {
+            shared.state.connection.as_ref().and_then(|c| {
+                (c.incoming && c.fingerprint == fingerprint && c.phase == Phase::Connecting)
+                    .then_some(c.id)
             })
         });
         match message {
             Message::Refresh => self.introduce(sender).await,
             Message::Connect => self.on_request(fingerprint).await,
-            Message::Host if accepted => {
+            Message::Host if connecting_id.is_some() => {
+                let conn_id = connecting_id.unwrap();
                 let port = self.host.info().await.port;
-                let answer = match self.start_hotspot(port).await {
+                let answer = match self.start_hotspot(conn_id, port).await {
                     Ok((hosted, ips)) => {
-                        self.set_phase(Phase::Connected);
+                        self.set_phase(conn_id, Phase::Connected);
                         Message::Hosting {
                             ssid: hosted.credentials.ssid,
                             password: hosted.credentials.password,
                             ips,
-                            firewall: hosted.firewall_command,
+                            firewall_blocked: hosted.firewall_command.is_some(),
                         }
                     }
                     Err(e) => failed(e),
                 };
                 let _ = self.send(fingerprint, &answer).await;
             }
-            Message::Join { ssid, password } if accepted => {
-                let answer = match self.join_hotspot(&Credentials { ssid, password }).await {
-                    Ok(ips) => {
-                        self.set_phase(Phase::Connected);
-                        Message::Joined { ips }
-                    }
+            Message::Join { ssid, password } if connecting_id.is_some() => {
+                let conn_id = connecting_id.unwrap();
+                let credentials = Credentials { ssid, password };
+                let answer = match credentials.validate() {
+                    Ok(()) => match self.join_hotspot(conn_id, &credentials).await {
+                        Ok(ips) => {
+                            self.set_phase(conn_id, Phase::Connected);
+                            Message::Joined { ips }
+                        }
+                        Err(e) => failed(e),
+                    },
                     Err(e) => failed(e),
                 };
                 let _ = self.send(fingerprint, &answer).await;
@@ -325,10 +377,10 @@ impl Inner {
                         .state
                         .connection
                         .as_ref()
-                        .is_some_and(|c| c.fingerprint == fingerprint)
+                        .and_then(|c| (c.fingerprint == fingerprint).then_some(c.id))
                 });
-                if ours {
-                    self.disconnect(false).await;
+                if let Some(conn_id) = ours {
+                    self.disconnect_if(conn_id, false).await;
                 }
             }
             message => self.complete(fingerprint, message),
@@ -338,7 +390,7 @@ impl Inner {
     async fn on_request(self: Arc<Self>, fingerprint: &str) {
         let request = self.lock(|shared| {
             let peer = shared.state.peers.get(fingerprint)?.clone();
-            if shared.state.connection.is_some() {
+            if shared.state.connection.is_some() || shared.manual_hosting {
                 return Some(Err(()));
             }
             shared.next_id += 1;
@@ -409,9 +461,13 @@ impl Inner {
             return Ok(ip);
         }
 
-        if current.is_some() {
+        if let Some(prev) = current {
             // The connection does not work anymore.
-            self.disconnect(true).await;
+            self.disconnect_if(prev.id, true).await;
+        }
+
+        if self.lock(|shared| shared.manual_hosting) {
+            return Err(ErrorKind::Busy.into());
         }
 
         let info = self.host.info().await;
@@ -421,7 +477,7 @@ impl Inner {
         }
 
         let id = self.lock(|shared| {
-            if shared.state.connection.is_some() {
+            if shared.state.connection.is_some() || shared.manual_hosting {
                 return None;
             }
             shared.next_id += 1;
@@ -438,7 +494,7 @@ impl Inner {
 
         let result = self.clone().establish(id, &info, &peer, can_host).await;
         if result.is_err() {
-            self.disconnect(true).await;
+            self.disconnect_if(id, true).await;
         }
         result
     }
@@ -469,20 +525,24 @@ impl Inner {
             Message::Busy => return Err(ErrorKind::Busy.into()),
             _ => return Err(ErrorKind::Declined.into()),
         }
-        self.set_phase(Phase::Connecting);
+        self.set_phase(id, Phase::Connecting);
 
-        // Which side tries to create the hotspot, best first. Computers are more reliable at it than phones.
+        // Which side tries to create the hotspot, best first.
+        // Prefer a device that can host without dropping its Wi-Fi, then computers.
         let mut order = Vec::new();
         if can_host {
-            order.push((true, is_computer(info)));
+            order.push((true, self.hotspot.can_host_concurrently(), is_computer(info)));
         }
         if peer.can_host {
-            order.push((false, is_computer(peer)));
+            order.push((false, peer.concurrent_host, is_computer(peer)));
         }
-        order.sort_by_key(|(_, computer)| !computer);
+        order.sort_by_key(|&(_, concurrent, computer)| (!concurrent, !computer));
 
         let mut failure = Error::new(ErrorKind::NoHost);
-        for (self_hosts, _) in order {
+        for (self_hosts, _, _) in order {
+            if !self.is_current(id) {
+                return Err(ErrorKind::Lost.into());
+            }
             let result = if self_hosts {
                 self.connect_as_host(id, peer, info.port).await
             } else {
@@ -490,7 +550,7 @@ impl Inner {
             };
             match result {
                 Ok(ip) => {
-                    self.set_phase(Phase::Connected);
+                    self.set_phase(id, Phase::Connected);
                     self.start_watching(id);
                     return Ok(ip);
                 }
@@ -510,7 +570,7 @@ impl Inner {
         peer: &NearbyInfo,
         port: u16,
     ) -> Result<String, Error> {
-        let (hosted, _) = self.start_hotspot(port).await?;
+        let (hosted, _) = self.start_hotspot(id, port).await?;
         let join = Message::Join {
             ssid: hosted.credentials.ssid,
             password: hosted.credentials.password,
@@ -542,14 +602,22 @@ impl Inner {
                 ssid,
                 password,
                 ips,
-                firewall,
+                firewall_blocked,
             } => {
-                self.join_hotspot(&Credentials { ssid, password }).await?;
+                let credentials = Credentials { ssid, password };
+                credentials.validate()?;
+                self.join_hotspot(id, &credentials).await?;
                 self.probe_repeatedly(id, peer, &ips)
                     .await
-                    .map_err(|e| match firewall {
-                        Some(command) => Error::with(e.kind, command),
-                        None => e,
+                    .map_err(|e| {
+                        if firewall_blocked {
+                            Error::with(
+                                e.kind,
+                                "The other device's firewall may be blocking the connection",
+                            )
+                        } else {
+                            e
+                        }
                     })
             }
             Message::Failed { error, detail } => Err(Error {
@@ -568,6 +636,7 @@ impl Inner {
         }
         let hosted = self.hotspot.start(port).await?;
         *holding = Some(Holding::Manual);
+        self.lock(|shared| shared.manual_hosting = true);
         drop(holding);
         self.host.network_changed().await;
         Ok(hosted)
@@ -579,35 +648,61 @@ impl Inner {
             return;
         }
         *holding = None;
+        self.lock(|shared| shared.manual_hosting = false);
         self.hotspot.stop().await;
         drop(holding);
         self.host.network_changed().await;
     }
 
     /// Returns the hotspot and the addresses of this device on it.
-    async fn start_hotspot(&self, port: u16) -> Result<(Hosted, Vec<String>), Error> {
+    async fn start_hotspot(&self, id: u64, port: u16) -> Result<(Hosted, Vec<String>), Error> {
+        if !self.is_current(id) {
+            return Err(ErrorKind::Lost.into());
+        }
         // Left over from a failed attempt the other way around.
         self.release_hotspot().await;
         let previous = self.host.local_ips().await;
         let mut holding = self.holding.lock().await;
+        if !self.is_current(id) {
+            return Err(ErrorKind::Lost.into());
+        }
         if holding.is_some() {
             return Err(ErrorKind::Busy.into());
         }
         let hosted = self.hotspot.start(port).await?;
+        if !self.is_current(id) {
+            self.hotspot.stop().await;
+            drop(holding);
+            self.host.network_changed().await;
+            return Err(ErrorKind::Lost.into());
+        }
         *holding = Some(Holding::Hosted);
         drop(holding);
         Ok((hosted, self.new_ips(&previous).await))
     }
 
     /// Returns the addresses of this device on the joined network.
-    async fn join_hotspot(&self, credentials: &Credentials) -> Result<Vec<String>, Error> {
+    async fn join_hotspot(&self, id: u64, credentials: &Credentials) -> Result<Vec<String>, Error> {
+        credentials.validate()?;
+        if !self.is_current(id) {
+            return Err(ErrorKind::Lost.into());
+        }
         self.release_hotspot().await;
         let previous = self.host.local_ips().await;
         let mut holding = self.holding.lock().await;
+        if !self.is_current(id) {
+            return Err(ErrorKind::Lost.into());
+        }
         if holding.is_some() {
             return Err(ErrorKind::Busy.into());
         }
         self.hotspot.join(credentials).await?;
+        if !self.is_current(id) {
+            self.hotspot.leave().await;
+            drop(holding);
+            self.host.network_changed().await;
+            return Err(ErrorKind::Lost.into());
+        }
         *holding = Some(Holding::Joined);
         drop(holding);
         Ok(self.new_ips(&previous).await)
@@ -668,8 +763,25 @@ impl Inner {
         let connection = self.lock(|shared| {
             let connection = shared.state.connection.take()?;
             // Dropping it fails the pending request.
-            shared.awaiting = None;
+            shared.awaiting.clear();
             Some(connection)
+        });
+        let Some(connection) = connection else { return };
+        if notify {
+            let _ = self.send(&connection.fingerprint, &Message::Bye).await;
+        }
+        self.release_hotspot().await;
+    }
+
+    async fn disconnect_if(&self, id: u64, notify: bool) {
+        let connection = self.lock(|shared| {
+            if shared.state.connection.as_ref().is_some_and(|c| c.id == id) {
+                let connection = shared.state.connection.take();
+                shared.awaiting.clear();
+                connection
+            } else {
+                None
+            }
         });
         let Some(connection) = connection else { return };
         if notify {
@@ -712,7 +824,7 @@ impl Inner {
                     shared.idle >= limit
                 });
                 if done {
-                    inner.disconnect(true).await;
+                    inner.disconnect_if(id, true).await;
                     break;
                 }
             }
@@ -728,9 +840,9 @@ impl Inner {
         self.lock(|shared| shared.state.connection.as_ref().is_some_and(|c| c.id == id))
     }
 
-    fn set_phase(&self, phase: Phase) {
+    fn set_phase(&self, id: u64, phase: Phase) {
         self.lock(|shared| {
-            if let Some(connection) = shared.state.connection.as_mut() {
+            if let Some(connection) = shared.state.connection.as_mut().filter(|c| c.id == id) {
                 connection.phase = phase;
             }
         });
@@ -758,14 +870,32 @@ impl Inner {
         kind: Awaited,
         timeout: Duration,
     ) -> Result<Message, Error> {
+        struct AwaitingGuard<'a> {
+            inner: &'a Inner,
+            key: (String, Awaited),
+        }
+        impl Drop for AwaitingGuard<'_> {
+            fn drop(&mut self) {
+                self.inner.lock(|shared| {
+                    shared.awaiting.remove(&self.key);
+                });
+            }
+        }
+
+        let key = (fingerprint.to_owned(), kind);
         let (answer, answered) = oneshot::channel();
-        self.lock(|shared| {
-            shared.awaiting = Some(Awaiting {
-                fingerprint: fingerprint.to_owned(),
-                kind,
-                answer,
-            });
+        let inserted = self.lock(|shared| {
+            if shared.awaiting.contains_key(&key) {
+                false
+            } else {
+                shared.awaiting.insert(key.clone(), answer);
+                true
+            }
         });
+        if !inserted {
+            return Err(ErrorKind::Busy.into());
+        }
+        let _guard = AwaitingGuard { inner: self, key };
         self.send(fingerprint, &message).await?;
         match tokio::time::timeout(timeout, answered).await {
             Ok(answer) => answer.map_err(|_| ErrorKind::Lost.into()),
@@ -775,12 +905,15 @@ impl Inner {
 
     fn complete(&self, fingerprint: &str, message: Message) {
         let awaiting = self.lock(|shared| {
-            shared
+            let found = shared
                 .awaiting
-                .take_if(|a| a.fingerprint == fingerprint && a.kind.matches(&message))
+                .keys()
+                .find(|(fp, kind)| fp == fingerprint && kind.matches(&message))
+                .cloned()?;
+            shared.awaiting.remove(&found)
         });
         if let Some(awaiting) = awaiting {
-            let _ = awaiting.answer.send(message);
+            let _ = awaiting.send(message);
         }
     }
 }

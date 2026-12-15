@@ -256,7 +256,7 @@
   "receiveOptionsPage": {
     "title": "Opcións",
     "destination": "@:settingsTab.receive.destination",
-    "appDirectory": "(Cartafol Localsend)",
+    "appDirectory": "(Cartafol GlobalSend)",
     "saveToGallery": "@:settingsTab.receive.saveToGallery",
     "saveToGalleryOff": "Desactivado automáticamente porque hai cartafois."
   },

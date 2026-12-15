@@ -46,6 +46,10 @@ impl Hotspot for Windows {
         true
     }
 
+    fn can_host_concurrently(&self) -> bool {
+        true
+    }
+
     async fn start(&self, _port: u16) -> Result<Hosted, Error> {
         let credentials = Credentials::generate()?;
         let publisher = Self::publish(&credentials).map_err(failed)?;
@@ -76,6 +80,7 @@ impl Hotspot for Windows {
     }
 
     async fn join(&self, credentials: &Credentials) -> Result<(), Error> {
+        credentials.validate()?;
         // It contains the password, so it is removed right after.
         let path = std::env::temp_dir().join(format!("globalsend-{}.xml", uuid::Uuid::new_v4()));
         tokio::fs::write(&path, profile(credentials))
@@ -85,7 +90,11 @@ impl Hotspot for Windows {
         let added = netsh(&["wlan", "add", "profile", &filename, "user=current"]).await;
         let _ = tokio::fs::remove_file(&path).await;
         added?;
-        netsh(&["wlan", "connect", &format!("name={PROFILE_NAME}")]).await
+        if let Err(err) = netsh(&["wlan", "connect", &format!("name={PROFILE_NAME}")]).await {
+            self.leave().await;
+            return Err(err);
+        }
+        Ok(())
     }
 
     async fn leave(&self) {
@@ -107,10 +116,13 @@ async fn netsh(args: &[&str]) -> Result<(), Error> {
     if output.status.success() {
         Ok(())
     } else {
-        Err(Error::with(
-            ErrorKind::Hotspot,
-            String::from_utf8_lossy(&output.stdout).trim(),
-        ))
+        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        let detail = if stdout.is_empty() {
+            String::from_utf8_lossy(&output.stderr).trim().to_owned()
+        } else {
+            stdout
+        };
+        Err(Error::with(ErrorKind::Hotspot, detail))
     }
 }
 

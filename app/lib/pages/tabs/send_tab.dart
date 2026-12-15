@@ -161,7 +161,8 @@ class SendTab extends StatelessWidget {
                   info: switch (connection?.phase) {
                     NearbyPhase.requesting => t.nearbyConnection.waiting,
                     NearbyPhase.connecting => t.nearbyConnection.connecting,
-                    NearbyPhase.connected || null => null,
+                    NearbyPhase.connected => (vm.nearbyTransport ?? NearbyTransport.hotspot).label,
+                    null => null,
                   },
                   isFavorite: favoriteEntry != null,
                   nameOverride: favoriteEntry?.alias,
@@ -170,12 +171,16 @@ class SendTab extends StatelessWidget {
                 ),
               );
             }),
-            if (vm.connection != null && vm.connection!.phase == NearbyPhase.connected)
+            if (vm.connection != null)
               Center(
                 child: TextButton.icon(
                   onPressed: () async => await ref.notifier(nearbyConnectionProvider).disconnect(),
-                  icon: const Icon(Icons.link_off),
-                  label: Text(t.nearbyConnection.disconnect(name: vm.connection!.alias)),
+                  icon: Icon(vm.connection!.phase == NearbyPhase.connected ? Icons.link_off : Icons.cancel),
+                  label: Text(
+                    vm.connection!.phase == NearbyPhase.connected
+                        ? '${t.nearbyConnection.disconnect(name: vm.connection!.alias)} (${(vm.nearbyTransport ?? NearbyTransport.hotspot).label})'
+                        : '${t.general.cancel} (${vm.connection!.alias})',
+                  ),
                 ),
               ),
             const SizedBox(height: 10),

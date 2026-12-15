@@ -31,6 +31,22 @@ impl Credentials {
             password: random_string(12)?,
         })
     }
+
+    pub fn validate(&self) -> Result<(), Error> {
+        if self.ssid.is_empty()
+            || self.ssid.len() > 32
+            || self.ssid.bytes().any(|b| b < 0x20 || b == 0x7f)
+        {
+            return Err(Error::with(ErrorKind::Hotspot, "Invalid Wi-Fi name"));
+        }
+        let valid_password = self.password.is_empty()
+            || ((8..=63).contains(&self.password.len())
+                && self.password.bytes().all(|b| (0x20..=0x7e).contains(&b)));
+        if !valid_password {
+            return Err(Error::with(ErrorKind::Hotspot, "Invalid Wi-Fi password"));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -43,6 +59,11 @@ pub struct Hosted {
 #[async_trait::async_trait]
 pub trait Hotspot: Send + Sync + 'static {
     fn can_host(&self) -> bool;
+
+    /// Whether this device can create a hotspot without dropping its existing Wi-Fi.
+    fn can_host_concurrently(&self) -> bool {
+        false
+    }
 
     /// `port` is the port of the server, which the other device needs to reach.
     async fn start(&self, port: u16) -> Result<Hosted, Error>;
@@ -116,5 +137,57 @@ mod tests {
         assert_eq!(first.password.len(), 12);
         assert_ne!(first.password, second.password);
         assert!(!format!("{first:?}").contains(&first.password));
+    }
+
+    #[test]
+    fn validates_hotspot_credentials() {
+        assert!(
+            Credentials {
+                ssid: "GlobalSend-1234".to_owned(),
+                password: "secretpassword".to_owned(),
+            }
+            .validate()
+            .is_ok()
+        );
+        assert!(
+            Credentials {
+                ssid: "OpenNet".to_owned(),
+                password: String::new(),
+            }
+            .validate()
+            .is_ok()
+        );
+        assert!(
+            Credentials {
+                ssid: String::new(),
+                password: "secretpassword".to_owned(),
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            Credentials {
+                ssid: "Net\nInject".to_owned(),
+                password: "secretpassword".to_owned(),
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            Credentials {
+                ssid: "GlobalSend-1234".to_owned(),
+                password: "pass\n802-11.foo:bar".to_owned(),
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            Credentials {
+                ssid: "GlobalSend-1234".to_owned(),
+                password: "short".to_owned(),
+            }
+            .validate()
+            .is_err()
+        );
     }
 }

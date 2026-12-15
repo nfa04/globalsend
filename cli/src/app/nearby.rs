@@ -130,14 +130,25 @@ impl App {
                 }
             }
             NearbyEvent::Confirm { alias, answer } => {
-                self.nearby.confirm = Some(answer);
-                self.ui.log(
-                    Category::Receive,
-                    &format!(
-                        "{}: Wants to connect directly to send files. Accept? [Y]es [N]o",
-                        sanitize::single_line(&alias)
-                    ),
-                );
+                if self.has_pending_prompt() {
+                    let _ = answer.send(false);
+                    self.ui.log(
+                        Category::Receive,
+                        &format!(
+                            "{}: Declined, another request is waiting",
+                            sanitize::single_line(&alias)
+                        ),
+                    );
+                } else {
+                    self.nearby.confirm = Some(answer);
+                    self.ui.log(
+                        Category::Receive,
+                        &format!(
+                            "{}: Wants to connect directly to send files. Accept? [Y]es [N]o",
+                            sanitize::single_line(&alias)
+                        ),
+                    );
+                }
             }
             NearbyEvent::Hotspot(Ok(hosted)) => {
                 self.nearby.hotspot = OwnHotspot::On;
@@ -170,7 +181,13 @@ impl App {
                             self.start_send_to(device, picked);
                             self.send.is_some()
                         }
-                        None => false,
+                        None => {
+                            self.ui.log(
+                                Category::Send,
+                                &format!("Connected to {host}, but could not find the device in discovery"),
+                            );
+                            false
+                        }
                     },
                     Err(reason) => {
                         self.ui.log(Category::Send, &sanitize::single_line(&reason));

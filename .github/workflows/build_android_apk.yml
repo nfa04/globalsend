@@ -84,7 +84,11 @@ jobs:
 
       - name: Build APK
         working-directory: ${{ env.APK_BUILD_DIR }}/app
-        run: flutter build apk --split-per-abi
+        run: |
+          if [ ! -f android/key.properties ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            export ALLOW_DEBUG_SIGNING=true
+          fi
+          flutter build apk --split-per-abi
 
       - name: Upload APK
         uses: actions/upload-artifact@v6

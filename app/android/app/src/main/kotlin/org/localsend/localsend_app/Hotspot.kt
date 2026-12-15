@@ -40,6 +40,7 @@ class Hotspot(private val activity: Activity) {
     private var channel: WifiP2pManager.Channel? = null
     private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var pendingJoinResult: MethodChannel.Result? = null
     private var pendingStart: Pair<MethodCall, MethodChannel.Result>? = null
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
@@ -54,7 +55,13 @@ class Hotspot(private val activity: Activity) {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                     result.error("UNSUPPORTED", "Requires Android 10", null)
                 } else {
-                    join(call.argument<String>("ssid")!!, call.argument<String>("password")!!, result)
+                    val ssid = call.argument<String>("ssid")
+                    val password = call.argument<String>("password")
+                    if (ssid == null || password == null) {
+                        result.error("FAILED", "Invalid arguments", null)
+                    } else {
+                        join(ssid, password, result)
+                    }
                 }
             }
 
@@ -68,9 +75,18 @@ class Hotspot(private val activity: Activity) {
     }
 
     fun dispose() {
+        handler.removeCallbacksAndMessages(null)
+        pendingStart?.second?.error("FAILED", "Disposed", null)
+        pendingStart = null
         leave()
         closeLocalOnlyHotspot()
-        removeGroup {}
+        removeGroup {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                channel?.close()
+            }
+            channel = null
+            manager = null
+        }
     }
 
     private val permissions: Array<String>
@@ -86,6 +102,7 @@ class Hotspot(private val activity: Activity) {
         if (hasPermission()) {
             start(call, result)
         } else {
+            pendingStart?.second?.error("FAILED", "Superseded by a new request", null)
             pendingStart = call to result
             activity.requestPermissions(permissions, REQUEST_CODE_HOTSPOT)
         }
@@ -123,9 +140,14 @@ class Hotspot(private val activity: Activity) {
         this.manager = manager
         this.channel = channel
 
+        val rawSsid = call.argument<String>("ssid")
+        val password = call.argument<String>("password")
+        if (rawSsid == null || password == null) {
+            result.error("FAILED", "Invalid arguments", null)
+            return
+        }
         // Android requires this prefix for the name.
-        val ssid = "DIRECT-gs-" + call.argument<String>("ssid")!!
-        val password = call.argument<String>("password")!!
+        val ssid = "DIRECT-gs-$rawSsid"
 
         // A group may be left over if the app was killed.
         closeLocalOnlyHotspot()
@@ -160,17 +182,22 @@ class Hotspot(private val activity: Activity) {
         }
 
         if (settings != GroupSettings.SYSTEM && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val config = WifiP2pConfig.Builder()
-                .setNetworkName(ssid)
-                .setPassphrase(password)
-                .setGroupOperatingBand(
-                    if (settings == GroupSettings.FIVE_GHZ) {
-                        WifiP2pConfig.GROUP_OWNER_BAND_5GHZ
-                    } else {
-                        WifiP2pConfig.GROUP_OWNER_BAND_AUTO
-                    }
-                )
-                .build()
+            val config = try {
+                WifiP2pConfig.Builder()
+                    .setNetworkName(ssid)
+                    .setPassphrase(password)
+                    .setGroupOperatingBand(
+                        if (settings == GroupSettings.FIVE_GHZ) {
+                            WifiP2pConfig.GROUP_OWNER_BAND_5GHZ
+                        } else {
+                            WifiP2pConfig.GROUP_OWNER_BAND_AUTO
+                        }
+                    )
+                    .build()
+            } catch (e: IllegalArgumentException) {
+                startLocalOnlyHotspot(e.message ?: "Invalid Wi-Fi Direct configuration", result)
+                return
+            }
             manager.createGroup(channel, config, listener)
         } else {
             // Android chooses name and password.
@@ -281,23 +308,31 @@ class Hotspot(private val activity: Activity) {
             .setNetworkSpecifier(specifier.build())
             .build()
 
-        var pending: MethodChannel.Result? = result
+        pendingJoinResult = result
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                if (networkCallback !== this) {
+                    return
+                }
                 // Without this, Android keeps sending through the network with internet access.
                 connectivity.bindProcessToNetwork(network)
-                pending?.success(null)
-                pending = null
+                pendingJoinResult?.success(null)
+                pendingJoinResult = null
             }
 
             override fun onUnavailable() {
-                pending?.error("FAILED", "Could not join $ssid", null)
-                pending = null
+                if (networkCallback !== this) {
+                    return
+                }
+                pendingJoinResult?.error("FAILED", "Could not join $ssid", null)
+                pendingJoinResult = null
                 leave()
             }
 
             override fun onLost(network: Network) {
-                connectivity.bindProcessToNetwork(null)
+                if (networkCallback === this) {
+                    connectivity.bindProcessToNetwork(null)
+                }
             }
         }
         networkCallback = callback
@@ -307,9 +342,14 @@ class Hotspot(private val activity: Activity) {
     }
 
     private fun leave() {
+        pendingJoinResult?.error("FAILED", "Cancelled", null)
+        pendingJoinResult = null
         val callback = networkCallback ?: return
         networkCallback = null
         connectivity.bindProcessToNetwork(null)
-        connectivity.unregisterNetworkCallback(callback)
+        try {
+            connectivity.unregisterNetworkCallback(callback)
+        } catch (_: IllegalArgumentException) {
+        }
     }
 }

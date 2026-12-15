@@ -27,12 +27,32 @@ class MyDevicesIncomingDialog extends StatefulWidget {
 
 class _MyDevicesIncomingDialogState extends State<MyDevicesIncomingDialog> {
   bool _closed = false;
+  bool _answering = false;
 
   void _close() {
     if (!_closed) {
       _closed = true;
-      Navigator.of(context).removeRoute(ModalRoute.of(context)!);
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive) {
+        Navigator.of(context).removeRoute(route);
+      }
     }
+  }
+
+  Future<void> _decline() async {
+    if (_answering) {
+      return;
+    }
+    setState(() => _answering = true);
+    await context.ref.notifier(myDevicesProvider).decline(widget.sessionId);
+  }
+
+  Future<void> _accept() async {
+    if (_answering) {
+      return;
+    }
+    setState(() => _answering = true);
+    await context.ref.notifier(myDevicesProvider).accept(widget.sessionId);
   }
 
   @override
@@ -45,27 +65,30 @@ class _MyDevicesIncomingDialogState extends State<MyDevicesIncomingDialog> {
       return const SizedBox.shrink();
     }
 
-    return AlertDialog(
-      title: Text(t.myDevicesTab.incoming(name: transfer.peerName)),
-      content: SizedBox(
-        width: 300,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final file in transfer.files.values) Text('${file.file.fileName} (${file.file.size.asReadableFileSize})'),
-          ],
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(t.myDevicesTab.incoming(name: transfer.peerName)),
+        content: SizedBox(
+          width: 300,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final file in transfer.files.values) Text('${file.file.fileName} (${file.file.size.asReadableFileSize})'),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _answering ? null : _decline,
+            child: Text(t.general.decline),
+          ),
+          FilledButton(
+            onPressed: _answering ? null : _accept,
+            child: Text(t.general.accept),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () async => context.ref.notifier(myDevicesProvider).decline(widget.sessionId),
-          child: Text(t.general.decline),
-        ),
-        FilledButton(
-          onPressed: () async => context.ref.notifier(myDevicesProvider).accept(widget.sessionId),
-          child: Text(t.general.accept),
-        ),
-      ],
     );
   }
 }

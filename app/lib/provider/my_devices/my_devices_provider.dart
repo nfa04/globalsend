@@ -52,12 +52,17 @@ class _IncomingFiles {
 
   /// File ID -> destination
   final targets = <String, FileSaveTarget>{};
+  int activeFileMoves = 0;
+  bool ended = false;
 
   _IncomingFiles({required this.destination, required this.cache, required this.saveToGallery});
 }
 
 class MyDevicesService extends Notifier<MyDevicesState> {
   RsMyDevices? _node;
+  StreamSubscription<RsMyDevicesEvent>? _subscription;
+  Future<void> _eventQueue = Future<void>.value();
+  bool _started = false;
 
   /// Increased on every (re)start, to ignore events of an outdated node.
   int _generation = 0;
@@ -67,6 +72,9 @@ class MyDevicesService extends Notifier<MyDevicesState> {
 
   /// Session ID -> destination of the accepted files
   final _incoming = <String, _IncomingFiles>{};
+
+  /// Sessions currently preparing an acceptance response.
+  final _accepting = <String>{};
 
   @override
   MyDevicesState init() {
@@ -84,7 +92,11 @@ class MyDevicesService extends Notifier<MyDevicesState> {
 
   /// Connects to the server, replacing a running connection.
   /// Without a server, "My devices" is turned off.
-  Future<void> start() async {
+  Future<void> start({bool force = false}) async {
+    if (kIsWeb || (_started && !force)) {
+      return;
+    }
+    _started = true;
     final generation = ++_generation;
     await _stop();
 
@@ -108,18 +120,40 @@ class MyDevicesService extends Notifier<MyDevicesState> {
         return;
       }
       _node = node;
-      node.listen().listen((event) {
-        if (generation == _generation) {
-          unawaited(_onEvent(event));
-        }
-      });
+      _subscription = node.listen().listen(
+        (event) {
+          if (generation != _generation) {
+            return;
+          }
+          _eventQueue = _eventQueue.then((_) async {
+            if (generation != _generation) {
+              return;
+            }
+            try {
+              await _onEvent(event);
+            } catch (e, st) {
+              _logger.severe('Handling my devices event failed', e, st);
+            }
+          });
+        },
+        onError: (Object e, StackTrace st) {
+          _logger.warning('My devices event stream failed', e, st);
+        },
+      );
     } catch (e, st) {
       _logger.severe('Could not start', e, st);
-      state = state.copyWith(serverError: () => e.humanErrorMessage);
+      if (generation == _generation) {
+        _started = false;
+        state = state.copyWith(serverError: () => e.humanErrorMessage);
+      }
     }
   }
 
   Future<void> _stop() async {
+    final subscription = _subscription;
+    _subscription = null;
+    await subscription?.cancel();
+
     final node = _node;
     _node = null;
 
@@ -127,6 +161,7 @@ class MyDevicesService extends Notifier<MyDevicesState> {
       _release(transfer.sessionId);
       state = state.updateTransfer(transfer.sessionId, (t) => t.end(DeviceTransferStatus.cancelled));
     }
+    _incoming.clear();
     state = state.copyWith(online: {}, serverConnected: false, serverError: () => null);
 
     await node?.shutdown();
@@ -139,7 +174,7 @@ class MyDevicesService extends Notifier<MyDevicesState> {
   Future<void> setConfig(MyDevicesConfig config) async {
     await ref.read(persistenceProvider).setMyDevicesConfig(config);
     state = state.copyWith(config: config);
-    await start();
+    await start(force: true);
   }
 
   /// Applies to the next transfer, so the connection to the server is kept.
@@ -162,6 +197,10 @@ class MyDevicesService extends Notifier<MyDevicesState> {
   }
 
   Future<void> removeDevice(String id) async {
+    for (final transfer in state.transfers.where((t) => t.peerId == id && t.status.isActive)) {
+      await cancel(transfer.sessionId);
+    }
+    state = state.copyWith(online: {...state.online}..remove(id));
     await _setDevices([...state.devices.where((d) => d.id != id)]);
   }
 
@@ -245,36 +284,51 @@ class MyDevicesService extends Notifier<MyDevicesState> {
     );
     TransferNotification.start(sessionId: sessionId, receiving: false);
 
-    await node.send(sessionId: sessionId, peerId: device.id, files: [for (final dto in dtos.values) dto.toRust()]);
+    try {
+      await node.send(sessionId: sessionId, peerId: device.id, files: [for (final dto in dtos.values) dto.toRust()]);
+    } catch (e, st) {
+      _logger.severe('Could not start my devices transfer', e, st);
+      state = state.updateTransfer(sessionId, (t) => t.end(DeviceTransferStatus.failed, e.humanErrorMessage));
+      _release(sessionId);
+    }
   }
 
   Future<void> accept(String sessionId) async {
     final transfer = state.transfer(sessionId);
-    if (transfer == null || transfer.status != DeviceTransferStatus.waiting) {
+    if (transfer == null || transfer.status != DeviceTransferStatus.waiting || !_accepting.add(sessionId)) {
       return;
     }
 
-    final settings = ref.read(settingsProvider);
-    final files = transfer.files.values.map((f) => f.file);
-    _incoming[sessionId] = _IncomingFiles(
-      destination: settings.destination ?? await getDefaultDestinationDirectory(),
-      cache: await getCacheDirectory(),
-      saveToGallery: checkPlatformWithGallery() && settings.saveToGallery && files.every((f) => !f.fileName.contains('/')),
-    );
-    state = state.updateTransfer(sessionId, (t) => t.accept(t.files.keys));
+    try {
+      final settings = ref.read(settingsProvider);
+      final files = transfer.files.values.map((f) => f.file);
+      final incoming = _IncomingFiles(
+        destination: settings.destination ?? await getDefaultDestinationDirectory(),
+        cache: await getCacheDirectory(),
+        saveToGallery: checkPlatformWithGallery() && settings.saveToGallery && files.every((f) => !f.fileName.contains('/')),
+      );
 
-    // The storage permission only exists below Android 13.
-    final androidSdkInt = ref.read(deviceInfoProvider).androidSdkInt;
-    if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 33) {
-      try {
-        await Permission.storage.request();
-      } catch (e) {
-        _logger.warning('Could not request storage permission', e);
+      // The storage permission only exists below Android 13.
+      final androidSdkInt = ref.read(deviceInfoProvider).androidSdkInt;
+      if (checkPlatform([TargetPlatform.android]) && androidSdkInt != null && androidSdkInt < 33) {
+        try {
+          await Permission.storage.request();
+        } catch (e) {
+          _logger.warning('Could not request storage permission', e);
+        }
       }
-    }
 
-    TransferNotification.start(sessionId: sessionId, receiving: true);
-    await _node?.respondIncoming(sessionId: sessionId, accepted: transfer.files.keys.toList());
+      final current = state.transfer(sessionId);
+      if (current == null || current.status != DeviceTransferStatus.waiting) {
+        return;
+      }
+      _incoming[sessionId] = incoming;
+      state = state.updateTransfer(sessionId, (t) => t.accept(t.files.keys));
+      TransferNotification.start(sessionId: sessionId, receiving: true);
+      await _node?.respondIncoming(sessionId: sessionId, accepted: current.files.keys.toList());
+    } finally {
+      _accepting.remove(sessionId);
+    }
   }
 
   Future<void> decline(String sessionId) async {
@@ -343,8 +397,13 @@ class MyDevicesService extends Notifier<MyDevicesState> {
 
   void _release(String sessionId) {
     _outgoing.remove(sessionId);
-    // [_incoming] is kept until the app closes: the last file may still be
-    // moved to the gallery.
+    final incoming = _incoming[sessionId];
+    if (incoming != null) {
+      incoming.ended = true;
+      if (incoming.activeFileMoves == 0) {
+        _incoming.remove(sessionId);
+      }
+    }
     TransferNotification.stop(sessionId);
   }
 
@@ -458,6 +517,7 @@ class MyDevicesService extends Notifier<MyDevicesState> {
       return;
     }
 
+    incoming.activeFileMoves++;
     try {
       String? path = target.displayPath;
       var savedToGallery = false;
@@ -489,6 +549,11 @@ class MyDevicesService extends Notifier<MyDevicesState> {
     } catch (e, st) {
       _logger.severe('Failed to finish a received file', e, st);
       state = state.updateTransfer(sessionId, (t) => t.fileDone(fileId, e.humanErrorMessage));
+    } finally {
+      incoming.activeFileMoves--;
+      if (incoming.ended && incoming.activeFileMoves == 0) {
+        _incoming.remove(sessionId);
+      }
     }
   }
 }

@@ -32,7 +32,7 @@ Future<void> initTray() async {
       String icon;
       if (await File('/.flatpak-info').exists()) {
         // Icon for Flatpak, which must exist in /app/share/icons/hicolor/*x*/apps.
-        icon = 'org.localsend.localsend_app-tray';
+        icon = 'org.globalsend.globalsend_app-tray';
       } else if (Platform.environment.containsKey('SNAP')) {
         // tray_manager only resolves the asset path against the executable directory when it does not detect a sandbox,
         // and it treats $SNAP as one. The relative path would then reach libayatana-appindicator, which interprets

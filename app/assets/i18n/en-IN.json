@@ -80,7 +80,7 @@
       "link": "Share via link"
     },
     "sendModeHelp": "Explanation",
-    "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
+    "help": "Please ensure the target device is either on the same Wi-Fi network, or nearby with the app open and Bluetooth enabled with permission granted.",
     "placeItems": "Place items to share."
   },
   "settingsTab": {

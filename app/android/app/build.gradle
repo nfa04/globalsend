@@ -67,8 +67,15 @@ android {
 
     buildTypes {
         release {
-            // Without key.properties, sign with the debug key so that the APK can still be installed for testing.
-            signingConfig rootProject.file('key.properties').exists() ? signingConfigs.release : signingConfigs.debug
+            def hasKeystore = rootProject.file('key.properties').exists()
+            def allowDebugSigning = project.hasProperty('allowDebugSigning') || System.getenv('ALLOW_DEBUG_SIGNING') == 'true'
+            if (hasKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugSigning) {
+                signingConfig signingConfigs.debug
+            } else {
+                throw new GradleException('Missing app/android/key.properties for release signing. Pass -PallowDebugSigning=true or ALLOW_DEBUG_SIGNING=true for debug-signed test builds.')
+            }
         }
         debug {
             applicationIdSuffix ".debug"

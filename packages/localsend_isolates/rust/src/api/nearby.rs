@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
+use tokio_util::sync::CancellationToken;
 
 /// How long the app has to answer a question which does not involve the user.
 const APP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -207,19 +208,42 @@ impl App {
         timeout: Duration,
         event: impl FnOnce(u64) -> RsNearbyEvent,
     ) -> Option<Reply> {
+        struct PendingGuard<'a> {
+            pending: &'a Arc<Mutex<HashMap<u64, oneshot::Sender<Reply>>>>,
+            request: u64,
+        }
+        impl Drop for PendingGuard<'_> {
+            fn drop(&mut self) {
+                self.pending
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(&self.request);
+            }
+        }
+
         let request = self.next.fetch_add(1, Ordering::Relaxed);
         let (reply, replied) = oneshot::channel();
-        self.pending.lock().unwrap().insert(request, reply);
-        let answer = match self.events.send(event(request)) {
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(request, reply);
+        let _guard = PendingGuard {
+            pending: &self.pending,
+            request,
+        };
+        match self.events.send(event(request)) {
             Ok(()) => tokio::time::timeout(timeout, replied).await.ok()?.ok(),
             Err(_) => None,
-        };
-        self.pending.lock().unwrap().remove(&request);
-        answer
+        }
     }
 
     fn reply(&self, request: u64, reply: Reply) {
-        if let Some(pending) = self.pending.lock().unwrap().remove(&request) {
+        if let Some(pending) = self
+            .pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&request)
+        {
             let _ = pending.send(reply);
         }
     }
@@ -240,6 +264,7 @@ impl Host for AppHost {
         {
             Some(Reply::Info(info)) => NearbyInfo {
                 can_host: self.hotspot.can_host(),
+                concurrent_host: self.hotspot.can_host_concurrently(),
                 ..info
             },
             _ => NearbyInfo::default(),
@@ -375,6 +400,7 @@ pub struct RsNearby {
     can_host: bool,
     events: Mutex<Option<mpsc::UnboundedReceiver<RsNearbyEvent>>>,
     tasks: Vec<JoinHandle<()>>,
+    shutdown: CancellationToken,
 }
 
 /// Starts looking for devices and being visible to them.
@@ -473,6 +499,7 @@ pub async fn start_nearby(certificate: String, private_key: String) -> anyhow::R
         can_host,
         events: Mutex::new(Some(events)),
         tasks: vec![bluetooth, report_status, report_state],
+        shutdown: CancellationToken::new(),
     })
 }
 
@@ -495,12 +522,25 @@ fn convert(state: State) -> RsNearbyEvent {
 impl RsNearby {
     /// Runs until [RsNearby::shutdown]. Can only be called once.
     pub async fn listen(&self, sink: StreamSink<RsNearbyEvent>) {
-        let Some(mut events) = self.events.lock().unwrap().take() else {
+        let Some(mut events) = self
+            .events
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        else {
             return;
         };
-        while let Some(event) = events.recv().await {
-            if sink.add(event).is_err() {
-                break;
+        loop {
+            tokio::select! {
+                _ = self.shutdown.cancelled() => break,
+                event = events.recv() => match event {
+                    Some(event) => {
+                        if sink.add(event).is_err() {
+                            break;
+                        }
+                    }
+                    None => break,
+                }
             }
         }
     }
@@ -542,8 +582,12 @@ impl RsNearby {
     }
 
     pub async fn shutdown(&self) {
-        self.nearby.stop_hosting().await;
-        self.nearby.disconnect().await;
+        let cleanup = async {
+            self.nearby.stop_hosting().await;
+            self.nearby.disconnect().await;
+        };
+        let _ = tokio::time::timeout(Duration::from_secs(15), cleanup).await;
+        self.shutdown.cancel();
         for task in &self.tasks {
             task.abort();
         }
@@ -559,6 +603,7 @@ impl RsNearby {
             port: info.port,
             https: info.https,
             can_host: info.can_host,
+            concurrent_host: false,
             ips: info.ips,
         };
         self.app.reply(request, Reply::Info(info));

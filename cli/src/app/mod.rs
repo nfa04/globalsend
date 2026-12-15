@@ -606,6 +606,12 @@ impl App {
         !cancelled
     }
 
+    pub(super) fn has_pending_prompt(&self) -> bool {
+        self.pending.is_some()
+            || self.nearby.confirm.is_some()
+            || self.coupled.as_ref().is_some_and(|c| c.has_pending())
+    }
+
     /// Closes the open overlay (if any) and resumes the terminal output that
     /// was suspended while the overlay owned the alternate screen.
     fn close_overlay(&mut self) {

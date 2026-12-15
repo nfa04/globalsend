@@ -1,5 +1,5 @@
-# Runs the builds of release.yml on every push, without drafting a release.
-# Secrets are not passed on: Android is signed with a debug key and Windows stays unsigned.
+# Runs the unsigned builds on every push to my-devices, without drafting a release
+# or requesting signing credentials / packaging environment secrets.
 name: Push builds
 
 on:
@@ -32,29 +32,8 @@ jobs:
   build_appimage_x86_64:
     uses: ./.github/workflows/build_linux_appimage_x64.yml
 
-  build_windows_zip_x86_64:
-    uses: ./.github/workflows/build_windows_zip_x64.yml
-    permissions:
-      id-token: write # OIDC token for Azure login
-      contents: read
-
-  build_windows_zip_arm_64:
-    uses: ./.github/workflows/build_windows_zip_arm64.yml
-    permissions:
-      id-token: write # OIDC token for Azure login
-      contents: read
-
   build_windows_exe_x86_64:
-    uses: ./.github/workflows/build_windows_exe.yml
-    permissions:
-      id-token: write # OIDC token for Azure login
-      contents: read
+    uses: ./.github/workflows/build_windows_exe_unsigned.yml
 
   build_cli_linux:
     uses: ./.github/workflows/build_linux_cli.yml
-
-  build_cli_windows_exe:
-    uses: ./.github/workflows/build_windows_cli_exe.yml
-    permissions:
-      id-token: write # OIDC token for Azure login
-      contents: read

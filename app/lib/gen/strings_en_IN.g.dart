@@ -219,7 +219,8 @@ class _Translations$sendTab$en_IN extends Translations$sendTab$en {
   @override
   String get sendModeHelp => 'Explanation';
   @override
-  String get help => 'Please ensure that the desired target is also on the same Wi-Fi network.';
+  String get help =>
+      'Please ensure the target device is either on the same Wi-Fi network, or nearby with the app open and Bluetooth enabled with permission granted.';
   @override
   String get placeItems => 'Place items to share.';
 }

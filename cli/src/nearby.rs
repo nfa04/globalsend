@@ -58,6 +58,7 @@ impl Host for CliHost {
             port: self.identity.port,
             https: true,
             can_host: self.hotspot.can_host(),
+            concurrent_host: self.hotspot.can_host_concurrently(),
             ips: self.local_ips().await,
         }
     }

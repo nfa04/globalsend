@@ -268,6 +268,9 @@ async fn start(
     };
     match scanning.await {
         Ok(()) => current.scanning = true,
+        Err(e) if e.to_string().contains("org.bluez.Error.InProgress") => {
+            current.scanning = true;
+        }
         Err(e) => {
             tracing::warn!("Cannot look for devices over Bluetooth: {e}");
             current.problem = Some(e.to_string());
@@ -311,9 +314,11 @@ async fn start(
     let scanning = async {
         // Devices which are connected or being connected.
         let busy = Arc::new(Mutex::new(HashSet::<String>::new()));
+        let mut connect_tasks = tokio::task::JoinSet::new();
         let mut interval = tokio::time::interval(SCAN_INTERVAL);
         loop {
             interval.tick().await;
+            while connect_tasks.try_join_next().is_some() {}
             let Ok(found) = objects(&connection).await else {
                 continue;
             };
@@ -347,7 +352,7 @@ async fn start(
                     busy.clone(),
                     path.clone(),
                 );
-                tokio::spawn(async move {
+                connect_tasks.spawn(async move {
                     let id = path.to_string();
                     if let Err(e) = connect(&connection, &hub, &writers, path.clone()).await {
                         tracing::debug!("Could not connect to a nearby device: {e}");
@@ -475,13 +480,18 @@ async fn connect(
     let mut check = tokio::time::interval(Duration::from_secs(2));
     loop {
         tokio::select! {
-            Some(change) = changes.next() => {
-                let Ok(arguments) = change.args() else { continue };
-                if let Some(Value::Array(array)) = arguments.changed_properties.get("Value")
-                    && let Ok(owned) = array.try_clone()
-                    && let Ok(data) = Vec::<u8>::try_from(owned)
-                {
-                    hub.central_received(&id, data);
+            change = changes.next() => {
+                match change {
+                    Some(change) => {
+                        let Ok(arguments) = change.args() else { continue };
+                        if let Some(Value::Array(array)) = arguments.changed_properties.get("Value")
+                            && let Ok(owned) = array.try_clone()
+                            && let Ok(data) = Vec::<u8>::try_from(owned)
+                        {
+                            hub.central_received(&id, data);
+                        }
+                    }
+                    None => return Ok(()),
                 }
             }
             _ = check.tick() => {

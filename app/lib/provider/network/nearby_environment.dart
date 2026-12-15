@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/nearby_info.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
+import 'package:localsend_app/provider/favorites_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
+import 'package:localsend_app/provider/my_devices/my_devices_provider.dart';
+import 'package:localsend_app/provider/network/nearby_connection_provider.dart';
 import 'package:localsend_app/provider/network/nearby_devices_provider.dart';
 import 'package:localsend_app/provider/network/scan_facade.dart';
 import 'package:localsend_app/provider/network/send_provider.dart';
@@ -47,6 +50,7 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
 
   /// The devices reached by [probe], by fingerprint.
   final Map<String, Device> _reached = {};
+  bool _confirming = false;
 
   _AppNearbyEnvironment(this._ref);
 
@@ -76,6 +80,7 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
 
   @override
   Future<Device?> probe(NearbyInfo peer, List<String> ips) async {
+    _reached.remove(peer.fingerprint);
     if (ips.isEmpty) {
       return null;
     }
@@ -93,36 +98,57 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
           ),
         )
         .drain<void>();
-    // The found device arrives on another stream.
-    await Future.delayed(const Duration(milliseconds: 200));
-    final device = _ref.read(nearbyDevicesProvider).devices[peer.fingerprint];
-    if (device?.ip == null) {
-      return null;
+    // The found device arrives on another stream; poll briefly until it registers.
+    for (var i = 0; i < 20; i++) {
+      final device = _ref.read(nearbyDevicesProvider).devices[peer.fingerprint];
+      if (device?.ip != null) {
+        return _reached[peer.fingerprint] = device!;
+      }
+      await Future.delayed(const Duration(milliseconds: 50));
     }
-    return _reached[peer.fingerprint] = device!;
+    return null;
   }
 
   @override
   Device? reached(String fingerprint) => _reached[fingerprint];
 
+  bool _isTrustedPeer(String fingerprint) {
+    final settings = _ref.read(settingsProvider);
+    if (settings.quickSave) {
+      return true;
+    }
+    if (settings.quickSaveFromFavorites && _ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint)) {
+      return true;
+    }
+    return _ref.read(myDevicesProvider).devices.any((d) => d.id == fingerprint && d.autoAccept);
+  }
+
   @override
   Future<bool> confirm(NearbyInfo peer) async {
-    if (checkPlatformIsDesktop()) {
-      await showFromTray();
+    if (_isTrustedPeer(peer.fingerprint)) {
+      return true;
     }
-    final accepted = await showDialog<bool>(
-      context: Routerino.context, // ignore: use_build_context_synchronously
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(t.nearbyConnection.requestTitle(name: peer.alias)),
-        content: Text(t.nearbyConnection.requestContent),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(t.general.decline)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(t.general.accept)),
-        ],
-      ),
-    );
-    return accepted ?? false;
+    if (_confirming) {
+      return false;
+    }
+    _confirming = true;
+    try {
+      if (checkPlatformIsDesktop()) {
+        await showFromTray();
+      }
+      final context = Routerino.context;
+      if (!context.mounted) {
+        return false;
+      }
+      final accepted = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _NearbyConfirmDialog(peer: peer),
+      );
+      return accepted ?? false;
+    } finally {
+      _confirming = false;
+    }
   }
 
   @override
@@ -138,9 +164,56 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
 
   @override
   Future<void> networkChanged() async {
+    _reached.clear();
     _ref.redux(nearbyDevicesProvider).dispatch(ClearFoundDevicesAction());
     await localIps();
     // Not awaited, the next connection must not wait for the scan.
     unawaited(_ref.global.dispatchAsync(StartSmartScan()));
+  }
+}
+
+class _NearbyConfirmDialog extends StatefulWidget {
+  final NearbyInfo peer;
+
+  const _NearbyConfirmDialog({required this.peer});
+
+  @override
+  State<_NearbyConfirmDialog> createState() => _NearbyConfirmDialogState();
+}
+
+class _NearbyConfirmDialogState extends State<_NearbyConfirmDialog> {
+  bool _closed = false;
+  bool _sawRequesting = false;
+
+  void _close(bool result) {
+    if (!_closed) {
+      _closed = true;
+      final route = ModalRoute.of(context);
+      if (route != null && route.isActive) {
+        Navigator.of(context).pop(result);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connection = context.watch(nearbyConnectionProvider.select((s) => s.connection));
+    final matchesRequesting =
+        connection != null && connection.fingerprint == widget.peer.fingerprint && connection.phase == NearbyPhase.requesting;
+    if (matchesRequesting) {
+      _sawRequesting = true;
+    } else if (_sawRequesting || connection != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _close(false) : null);
+      return const SizedBox.shrink();
+    }
+
+    return AlertDialog(
+      title: Text(t.nearbyConnection.requestTitle(name: widget.peer.alias)),
+      content: Text(t.nearbyConnection.requestContent),
+      actions: [
+        TextButton(onPressed: () => _close(false), child: Text(t.general.decline)),
+        FilledButton(onPressed: () => _close(true), child: Text(t.general.accept)),
+      ],
+    );
   }
 }

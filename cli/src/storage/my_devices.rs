@@ -90,15 +90,43 @@ impl MyDevices {
         self.file.devices.iter().find(|device| device.id == id)
     }
 
-    /// The device called `name`, `None` if there is none.
+    /// The device called `name` (or matching `id` when ambiguous / exact), `None` if there is none.
     pub fn find(&self, name: &str) -> anyhow::Result<Option<&MyDevice>> {
-        let mut matching = self.file.devices.iter().filter(|d| d.name == name);
-        let device = matching.next();
-        anyhow::ensure!(
-            matching.next().is_none(),
-            "Several of your devices are called {name:?}"
-        );
-        Ok(device)
+        let matches: Vec<&MyDevice> = self
+            .file
+            .devices
+            .iter()
+            .filter(|d| d.name == name)
+            .collect();
+        match matches.as_slice() {
+            [device] => Ok(Some(*device)),
+            [] => {
+                let by_id: Vec<&MyDevice> = self
+                    .file
+                    .devices
+                    .iter()
+                    .filter(|d| d.id == name || d.id.starts_with(name))
+                    .collect();
+                match by_id.as_slice() {
+                    [device] => Ok(Some(*device)),
+                    [] => Ok(None),
+                    _ => {
+                        let ids: Vec<&str> = by_id.iter().map(|d| d.id.as_str()).collect();
+                        anyhow::bail!("Several devices match {name:?}: {}", ids.join(", "));
+                    }
+                }
+            }
+            _ => {
+                if let Some(exact_id) = self.file.devices.iter().find(|d| d.id == name) {
+                    return Ok(Some(exact_id));
+                }
+                let ids: Vec<&str> = matches.iter().map(|d| d.id.as_str()).collect();
+                anyhow::bail!(
+                    "Several of your devices are called {name:?} (use an ID instead: {})",
+                    ids.join(", ")
+                );
+            }
+        }
     }
 
     /// Adds a freshly coupled device, replacing an earlier coupling with it.
@@ -136,20 +164,30 @@ impl MyDevices {
 
     fn save(&self) -> anyhow::Result<()> {
         // Write-then-rename so a crash cannot leave a truncated file.
-        let temp = self.path.with_extension("json.tmp");
+        let temp = self.path.with_extension(format!(
+            "json.{}.{}.tmp",
+            std::process::id(),
+            uuid::Uuid::new_v4()
+        ));
         let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
+        options.write(true).create_new(true);
         #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        options
+        let write_result = options
             .open(&temp)
-            .and_then(|mut file| file.write_all(&serde_json::to_vec_pretty(&self.file)?))
-            .with_context(|| format!("Could not write {}", temp.display()))?;
-        std::fs::rename(&temp, &self.path)
-            .with_context(|| format!("Could not write {}", self.path.display()))
+            .and_then(|mut file| file.write_all(&serde_json::to_vec_pretty(&self.file)?));
+        if let Err(err) = write_result {
+            let _ = std::fs::remove_file(&temp);
+            return Err(err).with_context(|| format!("Could not write {}", temp.display()));
+        }
+        if let Err(err) = std::fs::rename(&temp, &self.path) {
+            let _ = std::fs::remove_file(&temp);
+            return Err(err).with_context(|| format!("Could not write {}", self.path.display()));
+        }
+        Ok(())
     }
 }
 

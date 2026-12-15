@@ -81,7 +81,7 @@
       "link": "Share via link"
     },
     "sendModeHelp": "Explanation",
-    "help": "Please ensure that the desired target is also on the same Wi-Fi network.",
+    "help": "Please ensure the target device is either on the same Wi-Fi network, or nearby with the app open and Bluetooth enabled with permission granted.",
     "placeItems": "Place items to share."
   },
   "hotspotPage": {
@@ -98,6 +98,9 @@
     "failed": "The hotspot could not be created. Turn on the one in the system settings instead."
   },
   "nearbyConnection": {
+    "hotspot": "Hotspot",
+    "hotspotHost": "Hotspot (Host)",
+    "hotspotGuest": "Hotspot (Guest)",
     "requestTitle": "{name} wants to send you files",
     "requestContent": "The two devices connect directly to each other. This may interrupt your Wi-Fi until the transfer is done.",
     "waiting": "Waiting for the other device to accept...",

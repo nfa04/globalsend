@@ -1,6 +1,5 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/cross_file.dart';
 import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -35,6 +34,7 @@ class SendTabVm {
   /// Devices in Bluetooth range which are not reachable over the network.
   final List<Device> bluetoothDevices;
   final NearbyConnection? connection;
+  final NearbyTransport? nearbyTransport;
   final Future<void> Function(BuildContext context) onTapAddress;
   final Future<void> Function(BuildContext context) onTapFavorite;
   final Future<void> Function(BuildContext context, SendMode mode) onTapSendMode;
@@ -49,6 +49,7 @@ class SendTabVm {
     required this.favoriteDevices,
     required this.bluetoothDevices,
     required this.connection,
+    required this.nearbyTransport,
     required this.onTapAddress,
     required this.onTapFavorite,
     required this.onTapSendMode,
@@ -76,6 +77,7 @@ final sendTabVmProvider = ViewProvider((ref) {
         if (!networkDevices.containsKey(peer.fingerprint)) peer.toDevice(),
     ],
     connection: nearby.connection,
+    nearbyTransport: nearby.transport,
     onTapAddress: (context) async {
       var files = ref.read(selectedSendingFilesProvider);
       if (files.isEmpty) {
@@ -247,23 +249,21 @@ final sendTabVmProvider = ViewProvider((ref) {
 
 /// A device found over Bluetooth has to be connected before files can be sent to it.
 Future<Device?> _reach(BuildContext context, Ref ref, Device device) async {
-  if (device.ip != null || !ref.read(nearbyConnectionProvider).peers.containsKey(device.fingerprint)) {
+  final nearbyState = ref.read(nearbyConnectionProvider);
+  if (device.ip != null || !nearbyState.peers.containsKey(device.fingerprint)) {
     return device;
+  }
+  final active = nearbyState.connection;
+  if (active != null &&
+      active.fingerprint == device.fingerprint &&
+      (active.phase == NearbyPhase.requesting || active.phase == NearbyPhase.connecting)) {
+    return null;
   }
   try {
     return await ref.notifier(nearbyConnectionProvider).connect(device.fingerprint);
   } on NearbyException catch (e) {
     if (context.mounted) {
-      final message = switch (e.error) {
-        NearbyError.declined => t.nearbyConnection.errorDeclined,
-        NearbyError.busy => t.nearbyConnection.errorBusy,
-        NearbyError.lost => t.nearbyConnection.errorLost,
-        NearbyError.noHost => t.nearbyConnection.errorNoHost,
-        NearbyError.permissionDenied => t.nearbyConnection.errorPermission,
-        NearbyError.hotspot => t.nearbyConnection.errorHotspot,
-        NearbyError.unreachable => t.nearbyConnection.errorUnreachable,
-      };
-      context.showSnackBar(e.detail == null ? message : '$message\n${e.detail}');
+      context.showSnackBar(e.localizedMessage);
     }
     return null;
   }

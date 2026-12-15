@@ -64,6 +64,12 @@ pub(super) struct Coupled {
     connected: Option<bool>,
 }
 
+impl Coupled {
+    pub(super) fn has_pending(&self) -> bool {
+        self.pending.is_some()
+    }
+}
+
 /// Starts receiving from the coupled devices, if there are any.
 pub(super) fn start(
     ui: &mut Ui,
@@ -177,6 +183,14 @@ impl App {
                     self.ui.log(Category::Receive, &format!("{err:#}"));
                     return;
                 }
+                coupled.node.set_peers(
+                    self.storage
+                        .my_devices
+                        .devices()
+                        .iter()
+                        .map(|d| d.peer())
+                        .collect(),
+                );
                 let Some(device) = self.storage.my_devices.get(&peer_id) else {
                     let _ = decision.send(None);
                     return;
@@ -196,7 +210,10 @@ impl App {
                 if auto_accept {
                     let _ = decision.send(accept_all(&receiving));
                     coupled.sessions.insert(session_id, receiving);
-                } else if self.pending.is_some() || coupled.pending.is_some() {
+                } else if self.pending.is_some()
+                    || self.nearby.confirm.is_some()
+                    || coupled.pending.is_some()
+                {
                     let _ = decision.send(None);
                     self.ui.log(
                         Category::Receive,
@@ -494,6 +511,10 @@ pub(super) async fn send(
                     Category::Send, &name, done, total_bytes, speed, width,
                 )));
                 continue;
+            }
+            _ = tokio::signal::ctrl_c() => {
+                node.cancel(&session_id);
+                break Err(anyhow!("Cancelled"));
             }
         };
         match event {

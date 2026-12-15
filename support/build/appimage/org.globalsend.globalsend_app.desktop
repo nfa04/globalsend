@@ -1,9 +1,9 @@
 [Desktop Entry]
-Name=LocalSend
+Name=GlobalSend
 Exec=localsend_app
 Icon=localsend
 Type=Application
 Terminal=false
 Categories=Utility;
 Comment=
-StartupWMClass=org.localsend.localsend_app
+StartupWMClass=org.globalsend.globalsend_app

@@ -7,6 +7,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine};
 use rsa::pkcs1::DecodeRsaPrivateKey;
 use rsa::pkcs8::{DecodePrivateKey, DecodePublicKey};
 use rsa::signature::{RandomizedSigner, SignatureEncoding, Verifier};
+use rsa::traits::PublicKeyParts;
 use rsa::{sha2::Sha256, RsaPrivateKey, RsaPublicKey};
 use x509_parser::pem::Pem;
 
@@ -41,8 +42,14 @@ impl Identity for CertIdentity {
 
     fn verify(&self, proof: &Proof, message: &[u8]) -> Option<String> {
         let certificate = BASE64.decode(&proof.certificate).ok()?;
-        let (_, parsed) = x509_parser::parse_x509_certificate(&certificate).ok()?;
+        let (rem, parsed) = x509_parser::parse_x509_certificate(&certificate).ok()?;
+        if !rem.is_empty() {
+            return None;
+        }
         let public_key = RsaPublicKey::from_public_key_der(parsed.public_key().raw).ok()?;
+        if !(256..=512).contains(&public_key.size()) {
+            return None;
+        }
         let signature = BASE64.decode(&proof.signature).ok()?;
         let signature = rsa::pss::Signature::try_from(signature.as_slice()).ok()?;
         rsa::pss::VerifyingKey::<Sha256>::new(public_key)
@@ -79,5 +86,14 @@ mod tests {
             signature: impostor.prove(b"hello").unwrap().signature,
         };
         assert_eq!(identity.verify(&forged, b"hello"), None);
+
+        // Trailing bytes after the DER certificate must be rejected.
+        let mut cert_der = BASE64.decode(&proof.certificate).unwrap();
+        cert_der.push(0);
+        let trailing = Proof {
+            certificate: BASE64.encode(cert_der),
+            signature: proof.signature,
+        };
+        assert_eq!(identity.verify(&trailing, b"hello"), None);
     }
 }

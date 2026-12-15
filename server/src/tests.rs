@@ -292,3 +292,21 @@ async fn a_code_works_once() {
     // Nobody is showing it anymore.
     assert!(join(&code, "eve", "Eve").await.is_err());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn pairing_join_fails_promptly_when_inviter_leaves() {
+    let server = start_server().await;
+    let invite = Invite::create(&server, "alice", "Alice").await.unwrap();
+    let code = invite.code.clone();
+    let joining = tokio::spawn(async move { join(&code, "bob", "Bob").await });
+
+    let _request = invite.wait().await.unwrap();
+    // Dropping the JoinRequest closes the socket without calling decline().
+    drop(_request);
+
+    let outcome = tokio::time::timeout(Duration::from_secs(5), joining)
+        .await
+        .expect("join should fail promptly on PeerLeft")
+        .unwrap();
+    assert!(outcome.is_err());
+}

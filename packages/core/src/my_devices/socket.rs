@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
 use std::time::Duration;
 use tokio::sync::mpsc;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::tungstenite::{Bytes, Message};
 use tokio_util::task::AbortOnDropHandle;
 
@@ -15,14 +16,24 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(75);
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 
+const MAX_MESSAGE_SIZE: usize = 64 * 1024;
+
 pub(crate) struct RoomSocket {
-    tx: mpsc::UnboundedSender<RoomClientMessage>,
+    tx: Option<mpsc::UnboundedSender<RoomClientMessage>>,
 
     /// Closed when the connection is lost.
     pub rx: mpsc::UnboundedReceiver<RoomServerMessage>,
 
-    writer: tokio::task::JoinHandle<()>,
+    writer: Option<tokio::task::JoinHandle<()>>,
     _reader: AbortOnDropHandle<()>,
+}
+
+impl Drop for RoomSocket {
+    fn drop(&mut self) {
+        if let Some(writer) = self.writer.take() {
+            writer.abort();
+        }
+    }
 }
 
 impl RoomSocket {
@@ -32,16 +43,20 @@ impl RoomSocket {
         let _ = rustls::crypto::ring::default_provider().install_default();
 
         let url = format!("{}/v1/rooms", server.trim_end_matches('/'));
-        let (stream, _) =
-            tokio::time::timeout(CONNECT_TIMEOUT, tokio_tungstenite::connect_async(&url))
-                .await
-                .context("Timed out connecting to the server")?
-                .with_context(|| format!("Could not connect to {url}"))?;
+        let config = WebSocketConfig::default().max_message_size(Some(MAX_MESSAGE_SIZE));
+        let (stream, _) = tokio::time::timeout(
+            CONNECT_TIMEOUT,
+            tokio_tungstenite::connect_async_with_config(&url, Some(config), false),
+        )
+        .await
+        .context("Timed out connecting to the server")?
+        .with_context(|| format!("Could not connect to {url}"))?;
         let (mut sink, mut stream) = stream.split();
 
         let (tx, mut send_rx) = mpsc::unbounded_channel::<RoomClientMessage>();
         let writer = tokio::spawn(async move {
-            let mut ping = tokio::time::interval(PING_INTERVAL);
+            let mut ping =
+                tokio::time::interval_at(tokio::time::Instant::now() + PING_INTERVAL, PING_INTERVAL);
             loop {
                 let message = tokio::select! {
                     message = send_rx.recv() => match message {
@@ -79,21 +94,31 @@ impl RoomSocket {
         });
 
         Ok(Self {
-            tx,
+            tx: Some(tx),
             rx,
-            writer,
+            writer: Some(writer),
             _reader: AbortOnDropHandle::new(reader),
         })
     }
 
     pub fn send(&self, message: RoomClientMessage) {
         // A lost connection is reported through `rx`.
-        let _ = self.tx.send(message);
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(message);
+        }
     }
 
     /// Sends what is still queued, then closes the connection.
-    pub async fn close(self) {
-        drop(self.tx);
-        let _ = tokio::time::timeout(Duration::from_secs(5), self.writer).await;
+    pub async fn close(mut self) {
+        drop(self.tx.take());
+        if let Some(writer) = self.writer.take() {
+            let abort_handle = writer.abort_handle();
+            if tokio::time::timeout(Duration::from_secs(5), writer)
+                .await
+                .is_err()
+            {
+                abort_handle.abort();
+            }
+        }
     }
 }

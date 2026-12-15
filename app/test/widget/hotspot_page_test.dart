@@ -44,6 +44,18 @@ void main() {
     expect(find.text(t.hotspotPage.stop), findsOneWidget);
   });
 
+  testWidgets('shows permission hint on permissionDenied error', (tester) async {
+    await _pump(
+      tester,
+      const NearbyState(
+        canHost: true,
+        hotspotError: NearbyException(NearbyError.permissionDenied, 'missing permission'),
+      ),
+    );
+    expect(find.text(t.nearbyConnection.errorPermission), findsOneWidget);
+    expect(find.textContaining(t.hotspotPage.failed), findsNothing);
+  });
+
   test('escapes the Wi-Fi code', () {
     expect(wifiQrCode(const NearbyHotspot(ssid: 'My;Net', password: r'a:b\c')), r'WIFI:T:WPA;S:My\;Net;P:a\:b\\c;;');
     expect(wifiQrCode(const NearbyHotspot(ssid: 'Open', password: '')), 'WIFI:T:nopass;S:Open;P:;;');

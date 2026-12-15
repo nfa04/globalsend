@@ -2,7 +2,7 @@
 # - brew install create-dmg
 
 VERSION=$(sed -n 's/^version: \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)
-DMG="LocalSend-$VERSION.dmg"
+DMG="GlobalSend-$VERSION.dmg"
 
 cd app
 fvm flutter clean
@@ -13,7 +13,7 @@ fvm flutter build macos
 echo
 echo "Signing the app..."
 echo
-SIGN_ID="Developer ID Application: Tien Do Nam (3W7H4PYMCV)"
+SIGN_ID="${SIGN_ID:?Set SIGN_ID to the Developer ID Application identity}"
 codesign --deep --force --verbose --options runtime --preserve-metadata=entitlements --sign "$SIGN_ID" build/macos/Build/Products/Release/GlobalSend.app
 
 # create dmg
@@ -23,7 +23,7 @@ echo "Creating dmg..."
 echo
 rm -f "$DMG"
 create-dmg \
-  --volname "LocalSend" \
+  --volname "GlobalSend" \
   --window-size 500 300 \
   --background "../support/build/dmg/background.png" \
   --icon GlobalSend.app 130 110 \
@@ -38,9 +38,9 @@ echo
 codesign --force --verbose --sign "$SIGN_ID" "$DMG"
 
 # send to apple for notarization
-DEV_EMAIL=example@example.com
-APP_PASSWORD=abcd-efgh-ijkl-mnop
-TEAM_ID=3W7H4PYMCV
+DEV_EMAIL="${DEV_EMAIL:?Set DEV_EMAIL to the Apple Developer account email}"
+APP_PASSWORD="${APP_PASSWORD:?Set APP_PASSWORD to the app-specific password}"
+TEAM_ID="${TEAM_ID:?Set TEAM_ID to the Apple Developer team ID}"
 
 echo
 echo "Sending to apple for notarization..."

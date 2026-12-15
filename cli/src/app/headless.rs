@@ -104,12 +104,19 @@ pub(super) async fn run(
                 };
                 if let Some(handle) = &nearby
                     && waiting.is_none()
-                    && let Some(peer) = state.peers.values().find(|peer| peer.alias == *alias)
                 {
-                    searching = false;
-                    waiting = Some(peer.fingerprint.clone());
-                    handle.connect(peer.fingerprint.clone());
-                    ui.log_plain("Found over Bluetooth, waiting for the other device...");
+                    let mut matches = state.peers.values().filter(|peer| peer.alias == *alias);
+                    if let Some(peer) = matches.next() {
+                        if matches.next().is_some() {
+                            break Err(anyhow::anyhow!(
+                                "Multiple nearby devices share the alias {alias:?}"
+                            ));
+                        }
+                        searching = false;
+                        waiting = Some(peer.fingerprint.clone());
+                        handle.connect(peer.fingerprint.clone());
+                        ui.log_plain("Found over Bluetooth, waiting for the other device...");
+                    }
                 }
             }
             AppEvent::Nearby(NearbyEvent::Connected {

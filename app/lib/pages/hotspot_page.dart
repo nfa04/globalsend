@@ -50,7 +50,9 @@ class HotspotPage extends StatelessWidget {
             if (state.hotspotError != null) ...[
               const SizedBox(height: 15),
               Text(
-                [t.hotspotPage.failed, ?state.hotspotError!.detail].join('\n'),
+                state.hotspotError!.error == NearbyError.permissionDenied
+                    ? t.nearbyConnection.errorPermission
+                    : [t.hotspotPage.failed, ?state.hotspotError!.detail].join('\n'),
                 style: warning,
                 textAlign: TextAlign.center,
               ),

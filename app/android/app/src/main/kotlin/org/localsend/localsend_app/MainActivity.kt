@@ -38,7 +38,7 @@ private const val API_LEVEL_ANDROID_17 = 37
 class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
-    private val hotspot by lazy { Hotspot(this) }
+    private var hotspot: Hotspot? = null
     private var bluetooth: Bluetooth? = null
 
     /// share_handler drops share intents arriving via onNewIntent while the Dart side
@@ -80,8 +80,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val hotspot = Hotspot(this)
+        this.hotspot = hotspot
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "globalsend/hotspot")
-            .setMethodCallHandler { call, result -> hotspot.handle(call, result) }
+            .setMethodCallHandler(hotspot::handle)
         val bluetoothChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "globalsend/bluetooth")
         val bluetooth = Bluetooth(this, bluetoothChannel)
         this.bluetooth = bluetooth
@@ -164,7 +166,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        hotspot.dispose()
+        hotspot?.dispose()
         bluetooth?.dispose()
         super.onDestroy()
     }
@@ -179,7 +181,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        hotspot.onRequestPermissionsResult(requestCode)
+        hotspot?.onRequestPermissionsResult(requestCode)
         bluetooth?.onRequestPermissionsResult(requestCode, grantResults)
         if (requestCode == REQUEST_CODE_LOCAL_NETWORK) {
             pendingPermissionResult?.success(grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED)
