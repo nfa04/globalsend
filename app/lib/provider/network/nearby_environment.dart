@@ -198,8 +198,7 @@ class _NearbyConfirmDialogState extends State<_NearbyConfirmDialog> {
   @override
   Widget build(BuildContext context) {
     final connection = context.watch(nearbyConnectionProvider.select((s) => s.connection));
-    final matchesRequesting =
-        connection != null && connection.fingerprint == widget.peer.fingerprint && connection.phase == NearbyPhase.requesting;
+    final matchesRequesting = connection != null && connection.fingerprint == widget.peer.fingerprint && connection.phase == NearbyPhase.requesting;
     if (matchesRequesting) {
       _sawRequesting = true;
     } else if (_sawRequesting || connection != null) {

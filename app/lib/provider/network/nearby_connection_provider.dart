@@ -63,7 +63,8 @@ enum NearbyPhase { requesting, connecting, connected }
 enum NearbyTransport {
   hotspot,
   hotspotHost,
-  hotspotGuest;
+  hotspotGuest
+  ;
 
   String get label => switch (this) {
     NearbyTransport.hotspot => t.nearbyConnection.hotspot,
