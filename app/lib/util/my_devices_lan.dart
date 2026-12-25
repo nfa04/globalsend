@@ -12,6 +12,17 @@ Device? findLocalDevice(Map<String, Device> nearby, String id) {
   return device != null && device.https && device.ip != null ? device : null;
 }
 
+/// Whether [device], found under the fingerprint of a nearby peer, can be that peer.
+/// Over HTTP the fingerprint is merely claimed, so this is only accepted if the peer
+/// itself said (over the authenticated Bluetooth link) that it has no HTTPS, and only
+/// at one of the addresses it reported.
+bool isProbedDevice(Device device, {required bool peerHttps, required List<String> ips}) {
+  if (device.ip == null) {
+    return false;
+  }
+  return device.https || (!peerHttps && ips.contains(device.ip));
+}
+
 /// The coupled device that sent a request to the server for the local network.
 /// [https] is whether that server runs with TLS, which proves [fingerprint].
 MyDevice? findLocalSender(List<MyDevice> devices, {required bool https, required String? fingerprint}) {

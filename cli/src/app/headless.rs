@@ -240,9 +240,13 @@ fn start_send(
     events_tx: &mpsc::Sender<AppEvent>,
 ) -> Result<SendState, String> {
     let fingerprint = target.resolve(&discovery.devices())?;
-    let device = discovery
+    let mut device = discovery
         .device_by_fingerprint(&fingerprint)
         .ok_or_else(|| format!("Destination {target} was not discovered"))?;
+    if matches!(target, TargetSelector::Coupled { .. }) {
+        // Another channel may have been found since the check above.
+        device.channels.retain(|channel, _| channel.authenticates());
+    }
     send_to(ui, storage, device, payload, events_tx)
 }
 

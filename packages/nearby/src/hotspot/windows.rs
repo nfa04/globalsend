@@ -107,7 +107,11 @@ fn failed(error: windows::core::Error) -> Error {
 }
 
 async fn netsh(args: &[&str]) -> Result<(), Error> {
-    let output = tokio::process::Command::new("netsh")
+    // With only a name, Windows looks next to this program first. That may be the
+    // downloads folder, where another device could have put its own `netsh.exe`.
+    let system_root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
+    let program = std::path::Path::new(&system_root).join(r"System32\netsh.exe");
+    let output = tokio::process::Command::new(program)
         .args(args)
         .creation_flags(0x0800_0000) // No console window.
         .output()

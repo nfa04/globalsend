@@ -54,12 +54,13 @@ impl TargetSelector {
         match self {
             Self::Alias(alias) => device.device.alias == *alias,
             // Only HTTPS proves a fingerprint, over HTTP it is merely claimed.
+            // The best channel is the one that is dialed: any other channel may
+            // be HTTPS just because someone announced it, even if it failed.
             Self::Coupled { id, .. } => {
                 device.device.fingerprint == *id
                     && device
-                        .get_ranked_channels()
-                        .into_iter()
-                        .any(|channel| channel.authenticates())
+                        .get_best_channel()
+                        .is_some_and(|channel| channel.authenticates())
             }
             Self::Ip(ip) => device.get_ranked_channels().into_iter().any(|channel| {
                 channel.http().is_some_and(|http| {
@@ -199,6 +200,19 @@ mod tests {
         });
         let state = devices[0].channels.drain().next().unwrap().1;
         devices[0].channels.insert(http, state);
+        assert!(coupled.resolve(&devices).is_err());
+
+        // An announced HTTPS channel that failed does not vouch for the HTTP one.
+        let https = DeviceChannel::Http(HttpChannel {
+            host: "192.168.27.27".to_string(),
+            port: 53317,
+            protocol: ProtocolType::Https,
+        });
+        let failed = ChannelState {
+            outbound: Outbound::Failed(SystemTime::now()),
+            inbound: None,
+        };
+        devices[0].channels.insert(https, failed);
         assert!(coupled.resolve(&devices).is_err());
     }
 

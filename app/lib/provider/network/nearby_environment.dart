@@ -14,6 +14,7 @@ import 'package:localsend_app/provider/network/send_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/security_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/util/my_devices_lan.dart';
 import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/tray_helper.dart';
 import 'package:localsend_isolates/isolate.dart';
@@ -101,8 +102,8 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
     // The found device arrives on another stream; poll briefly until it registers.
     for (var i = 0; i < 20; i++) {
       final device = _ref.read(nearbyDevicesProvider).devices[peer.fingerprint];
-      if (device?.ip != null) {
-        return _reached[peer.fingerprint] = device!;
+      if (device != null && isProbedDevice(device, peerHttps: peer.https, ips: ips)) {
+        return _reached[peer.fingerprint] = device;
       }
       await Future.delayed(const Duration(milliseconds: 50));
     }
@@ -114,9 +115,8 @@ class _AppNearbyEnvironment extends NearbyEnvironment {
 
   bool _isTrustedPeer(String fingerprint) {
     final settings = _ref.read(settingsProvider);
-    if (settings.quickSave) {
-      return true;
-    }
+    // Quick save alone must not skip the dialog: it accepts files from anyone on the
+    // local network, but here a stranger in Bluetooth range would control our Wi-Fi.
     if (settings.quickSaveFromFavorites && _ref.read(favoritesProvider).any((e) => e.fingerprint == fingerprint)) {
       return true;
     }

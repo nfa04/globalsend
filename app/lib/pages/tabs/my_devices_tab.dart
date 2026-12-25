@@ -51,9 +51,11 @@ class MyDevicesTab extends StatelessWidget {
 
     Device? nearbyDevice;
     NearbyException? nearbyError;
-    if (ref.read(nearbyConnectionProvider).peers.containsKey(device.id)) {
+    // Without HTTPS nothing would prove that the files reach the coupled device.
+    if (ref.read(nearbyConnectionProvider).peers[device.id]?.https ?? false) {
       try {
-        nearbyDevice = await ref.notifier(nearbyConnectionProvider).connect(device.id);
+        final connected = await ref.notifier(nearbyConnectionProvider).connect(device.id);
+        nearbyDevice = connected.https ? connected : null;
       } on NearbyException catch (e) {
         nearbyError = e;
       }
